@@ -1,0 +1,16 @@
+node_modules
+.git
+.gitignore
+.data
+data
+android
+ios
+assets
+dist
+*.apk
+*.aab
+*.log
+.env
+deploy/data
+deploy/.env
+**/node_modules

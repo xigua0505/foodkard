@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>食刻 · 服务端管理</title>
+  <style>
+    :root {
+      --bg: #f3f6f1;
+      --card: #ffffff;
+      --ink: #173526;
+      --muted: #6b7f72;
+      --green: #2f7a55;
+      --green-dark: #245f43;
+      --green-soft: #e5f1e7;
+      --line: #e4ebe3;
+      --danger: #b4453d;
+      --danger-soft: #fbeceb;
+      --amber: #9a6a1f;
+      --amber-soft: #fbf3e2;
+      --shadow: 0 18px 50px rgba(28, 66, 46, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(177, 214, 183, .38), transparent 34%),
+        radial-gradient(circle at 92% 8%, rgba(219, 232, 204, .55), transparent 30%),
+        var(--bg);
+    }
+    .shell { width: min(1280px, 100%); margin: 0 auto; padding: 26px 22px 44px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .logo { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(145deg, #397f5b, #245f43); color: #fff; font-size: 22px; font-weight: 800; box-shadow: 0 10px 24px rgba(36,95,67,.22); }
+    .brand h1 { margin: 0; font-size: 21px; letter-spacing: -.02em; }
+    .brand h1 span { color: var(--muted); font-size: 13px; font-weight: 500; margin-left: 6px; }
+    .brand p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .conn { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-size: 12px; margin-right: 4px; }
+    .conn i { width: 7px; height: 7px; border-radius: 50%; background: #46a06f; box-shadow: 0 0 0 4px rgba(70,160,111,.12); }
+    .card { background: var(--card); border: 1px solid rgba(228,235,227,.9); border-radius: 22px; box-shadow: var(--shadow); padding: 22px; }
+    .gate { width: min(430px, 100%); margin: 64px auto 0; padding: 28px; }
+    .gate h2 { margin: 0 0 6px; font-size: 21px; }
+    .gate > p { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .gate code { background: #eef4ec; padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+    .hidden { display: none !important; }
+    .field { display: grid; gap: 7px; margin-bottom: 14px; }
+    .field span { color: var(--muted); font-size: 12px; font-weight: 600; }
+    input, select {
+      width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfa;
+      padding: 11px 13px; font: inherit; font-size: 14px; color: var(--ink); outline: none;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    input:focus, select:focus { border-color: #8bb99b; background: #fff; box-shadow: 0 0 0 4px rgba(70,160,111,.09); }
+    button { font: inherit; border: 0; border-radius: 11px; padding: 10px 15px; cursor: pointer; background: #eef4ec; color: #2d5c43; font-size: 13px; font-weight: 600; transition: transform .12s, background .15s, opacity .15s; }
+    button:hover { background: #e3eee1; }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: .55; cursor: default; transform: none; }
+    button.primary { background: var(--green); color: #fff; box-shadow: 0 8px 18px rgba(47,122,85,.18); }
+    button.primary:hover { background: var(--green-dark); }
+    button.ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+    button.danger-ghost { background: transparent; border: 1px solid #edcfcc; color: var(--danger); }
+    button.danger-ghost:hover { background: var(--danger-soft); }
+    button.tiny { padding: 7px 10px; font-size: 11px; }
+    .error { min-height: 18px; color: var(--danger); font-size: 12px; margin-top: 8px; }
+    .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; margin-bottom: 14px; }
+    .stat { background: var(--card); border: 1px solid rgba(228,235,227,.9); border-radius: 18px; padding: 17px 18px; box-shadow: 0 10px 30px rgba(28,66,46,.05); }
+    .stat > span { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+    .stat strong { display: block; font-size: 25px; letter-spacing: -.03em; margin: 8px 0 3px; }
+    .stat small { color: var(--muted); font-size: 11px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: 14px; margin-bottom: 14px; }
+    .card h2 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+    .card-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700; background: var(--amber-soft); color: var(--amber); margin: 10px 0 16px; }
+    .badge.ready { background: var(--green-soft); color: var(--green); }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .form-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 4px; }
+    .hint { color: var(--muted); font-size: 11px; line-height: 1.7; margin: 13px 0 0; }
+    .info-list { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+    .info-list li { display: grid; grid-template-columns: 22px 1fr; gap: 9px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .info-list b { display: block; color: var(--ink); font-size: 12px; margin-bottom: 1px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #86b594; margin-top: 5px; }
+    .table-wrap { overflow-x: auto; margin: 0 -6px; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    th { text-align: left; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { padding: 12px 10px; border-bottom: 1px solid #eef3ec; font-size: 12px; vertical-align: top; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fafcf9; }
+    code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 11px; background: #f0f5ee; border-radius: 5px; padding: 2px 5px; color: #355f49; }
+    .sub { color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .num { font-variant-numeric: tabular-nums; }
+    .ok { color: var(--green); font-weight: 700; }
+    .bad { color: var(--danger); font-weight: 700; }
+    .muted { color: var(--muted); }
+    .empty { text-align: center; color: var(--muted); padding: 30px 10px !important; font-size: 12px; }
+    .user-name { font-weight: 700; color: var(--ink); font-size: 13px; }
+    .sync-code { white-space: nowrap; }
+    .detail { margin-top: 14px; }
+    .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+    .detail-meta { color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .profile-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 14px 0 18px; }
+    .profile-cell { background: #f8faf6; border: 1px solid #edf2ea; border-radius: 12px; padding: 11px 12px; }
+    .profile-cell span { color: var(--muted); font-size: 10px; }
+    .profile-cell strong { display: block; font-size: 14px; margin-top: 4px; }
+    .data-section { margin-top: 18px; }
+    .data-section h3 { margin: 0 0 8px; font-size: 14px; }
+    .data-section table { min-width: 760px; }
+    .raw-toggle { margin-top: 10px; }
+    .raw-json { background: #f7faf5; border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 320px; overflow: auto; font-size: 11px; white-space: pre-wrap; }
+    footer { color: var(--muted); font-size: 11px; line-height: 1.7; text-align: center; margin-top: 18px; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 20; max-width: min(360px, calc(100vw - 44px)); background: #173526; color: #fff; border-radius: 13px; padding: 12px 15px; font-size: 12px; box-shadow: 0 16px 40px rgba(21,50,36,.24); animation: rise .18s ease-out; }
+    .toast.error { background: #7e332e; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @media (max-width: 1100px) {
+      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .shell { padding: 18px 13px 34px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .brand h1 { font-size: 19px; }
+      .brand h1 span { display: block; margin: 2px 0 0; }
+      .gate { margin-top: 22px; padding: 22px; }
+      .card { padding: 18px; border-radius: 18px; }
+      .stats { gap: 9px; }
+      .stat { padding: 14px; }
+      .stat strong { font-size: 21px; }
+      .top-actions { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">食</div>
+        <div>
+          <h1>食刻 <span>服务端管理</span></h1>
+          <p>用户数据、同步码、模型配置与 AI 用量</p>
+        </div>
+      </div>
+      <div class="top-actions hidden" id="topActions">
+        <span class="conn"><i></i>已连接</span>
+        <button type="button" id="refreshBtn" class="ghost">刷新</button>
+        <button type="button" id="logoutBtn" class="ghost">退出</button>
+      </div>
+    </header>
+
+    <section class="card gate" id="gate">
+      <h2>管理登录</h2>
+      <p>输入服务端 <code>ADMIN_TOKEN</code> 查看所有用户数据和模型配置。令牌只保存在当前浏览器标签页。</p>
+      <label class="field">
+        <span>管理令牌</span>
+        <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 ADMIN_TOKEN" />
+      </label>
+      <button type="button" class="primary" id="connectBtn">连接</button>
+      <div class="error" id="gateError"></div>
+    </section>
+
+    <main class="hidden" id="dashboard">
+      <section class="stats">
+        <article class="stat"><span>用户数</span><strong id="statUsers">—</strong><small id="statUsersSub">同步码用户</small></article>
+        <article class="stat"><span>设备数</span><strong id="statDevices">—</strong><small id="statActive">今日活跃 —</small></article>
+        <article class="stat"><span>今日识别</span><strong id="statToday">—</strong><small id="statTodaySub">成功 — · 失败 —</small></article>
+        <article class="stat"><span>本月识别</span><strong id="statMonth">—</strong><small id="statMonthSub">成功 — · 失败 —</small></article>
+        <article class="stat"><span>今日平均耗时</span><strong id="statLatency">—</strong><small>服务端调用视觉模型</small></article>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <div class="card-head">
+            <div><h2>模型配置</h2><p>Key 只保存在服务端，不会下发到 App。</p></div>
+          </div>
+          <div class="badge" id="configBadge">未配置</div>
+          <form id="configForm">
+            <label class="field"><span>API 地址</span><input id="cfgBaseUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1" /></label>
+            <label class="field"><span>视觉模型</span><input id="cfgModel" type="text" autocomplete="off" spellcheck="false" placeholder="qwen-vl-plus" /></label>
+            <label class="field"><span>API Key</span><input id="cfgKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="留空则沿用已保存的 Key" /></label>
+            <div class="form-actions">
+              <button type="submit" class="primary" id="saveConfigBtn">保存模型</button>
+              <button type="button" class="danger-ghost" id="clearConfigBtn">清除文件配置</button>
+            </div>
+          </form>
+          <p class="hint">配置写入 data/llm-config.json，优先级高于环境变量，保存后立即生效。</p>
+        </article>
+
+        <article class="card">
+          <h2>服务端范围</h2>
+          <ul class="info-list">
+            <li><span class="dot"></span><span><b>用户数据</b>个人资料、饮食、体重和方案同步保存在 users.json。</span></li>
+            <li><span class="dot"></span><span><b>多设备</b>同一个同步码下的设备共享一份服务端数据。</span></li>
+            <li><span class="dot"></span><span><b>管理员可见</b>管理页可以查看所有用户的完整数据。</span></li>
+            <li><span class="dot"></span><span><b>独立 App</b>服务端不提供 Web 前端，手机 App 是唯一用户界面。</span></li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="card" style="margin-bottom:14px">
+        <div class="card-head">
+          <div><h2>用户与同步数据</h2><p id="userSummary">按最近活跃排序</p></div>
+          <button type="button" class="ghost" id="refreshUsersBtn">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>用户</th>
+                <th>同步码</th>
+                <th>设备</th>
+                <th>平台 / App</th>
+                <th>饮食记录</th>
+                <th>体重记录</th>
+                <th>最后活跃</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="userRows"><tr><td colspan="8" class="empty">连接后加载用户</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card detail hidden" id="userDetail">
+        <div class="detail-head">
+          <div>
+            <h2 id="detailTitle">用户数据</h2>
+            <p class="detail-meta" id="detailMeta"></p>
+          </div>
+          <button type="button" class="ghost" id="closeDetailBtn">关闭</button>
+        </div>
+        <div id="detailBody"></div>
+      </section>
+
+      <section class="card" style="margin-bottom:14px">
+        <div class="card-head">
+          <div><h2>匿名设备用量</h2><p>用于额度和调用统计，和用户同步数据分开记录。</p></div>
+          <button type="button" class="ghost" id="refreshUsageBtn">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>设备</th>
+                <th>平台</th>
+                <th>App</th>
+                <th>今日</th>
+                <th>本月</th>
+                <th>今日成功 / 失败</th>
+                <th>平均耗时</th>
+                <th>最后活跃</th>
+              </tr>
+            </thead>
+            <tbody id="deviceRows"><tr><td colspan="8" class="empty">连接后加载设备</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>食刻 FoodKard · 服务端管理页。用户数据只用于同步和管理，请妥善保管 ADMIN_TOKEN。</footer>
+    </main>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    const TOKEN_KEY = "foodkard.admin.token";
+    const state = { token: "", users: [], config: null, usage: null, detailUserId: "" };
+    const el = {
+      gate: document.getElementById("gate"),
+      gateError: document.getElementById("gateError"),
+      tokenInput: document.getElementById("tokenInput"),
+      connectBtn: document.getElementById("connectBtn"),
+      dashboard: document.getElementById("dashboard"),
+      topActions: document.getElementById("topActions"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      logoutBtn: document.getElementById("logoutBtn"),
+      statUsers: document.getElementById("statUsers"),
+      statUsersSub: document.getElementById("statUsersSub"),
+      statDevices: document.getElementById("statDevices"),
+      statActive: document.getElementById("statActive"),
+      statToday: document.getElementById("statToday"),
+      statTodaySub: document.getElementById("statTodaySub"),
+      statMonth: document.getElementById("statMonth"),
+      statMonthSub: document.getElementById("statMonthSub"),
+      statLatency: document.getElementById("statLatency"),
+      configBadge: document.getElementById("configBadge"),
+      configForm: document.getElementById("configForm"),
+      cfgBaseUrl: document.getElementById("cfgBaseUrl"),
+      cfgModel: document.getElementById("cfgModel"),
+      cfgKey: document.getElementById("cfgKey"),
+      saveConfigBtn: document.getElementById("saveConfigBtn"),
+      clearConfigBtn: document.getElementById("clearConfigBtn"),
+      userSummary: document.getElementById("userSummary"),
+      userRows: document.getElementById("userRows"),
+      refreshUsersBtn: document.getElementById("refreshUsersBtn"),
+      refreshUsageBtn: document.getElementById("refreshUsageBtn"),
+      deviceRows: document.getElementById("deviceRows"),
+      detail: document.getElementById("userDetail"),
+      detailTitle: document.getElementById("detailTitle"),
+      detailMeta: document.getElementById("detailMeta"),
+      detailBody: document.getElementById("detailBody"),
+      closeDetailBtn: document.getElementById("closeDetailBtn"),
+      toast: document.getElementById("toast"),
+    };
+    let toastTimer = 0;
+
+    function escapeHtml(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[ch]));
+    }
+    function number(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n.toLocaleString("zh-CN") : "—";
+    }
+    function formatTime(iso) {
+      if (!iso) return "—";
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return "—";
+      return date.toLocaleString("zh-CN", { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+    function latency(ms) {
+      if (!ms || ms <= 0) return "—";
+      return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+    }
+    function formatSyncCode(code) {
+      return String(code || "").replace(/(.{4})/g, "$1 ").trim();
+    }
+    function shortId(id) { return String(id || "").slice(0, 8); }
+    function platformLabel(value) {
+      return ({ android: "安卓", ios: "iOS", web: "Web" })[value] || value || "未知";
+    }
+    function mealLabel(value) {
+      return ({ breakfast: "早餐", lunch: "午餐", dinner: "晚餐", snack: "加餐" })[value] || value;
+    }
+    function sexLabel(value) { return value === "male" ? "男" : "女"; }
+    function goalLabel(value) { return ({ lose: "减脂", maintain: "保持", gain: "增肌" })[value] || value; }
+    function activityLabel(value) { return ({ sedentary: "久坐", light: "轻度", moderate: "中度", active: "高强度" })[value] || value; }
+    function sourceLabel(value) { return ({ ai: "AI", db: "食物库", manual: "手动" })[value] || value; }
+    function showToast(message, tone) {
+      clearTimeout(toastTimer);
+      el.toast.textContent = message;
+      el.toast.className = "toast" + (tone === "error" ? " error" : "");
+      toastTimer = window.setTimeout(() => el.toast.classList.add("hidden"), 3200);
+    }
+    async function api(path, options = {}) {
+      const headers = new Headers(options.headers || {});
+      headers.set("Authorization", "Bearer " + state.token);
+      if (options.body) headers.set("Content-Type", "application/json");
+      const response = await fetch(path, { ...options, headers });
+      let payload = null;
+      try { payload = await response.json(); } catch (_) { payload = null; }
+      if (response.status === 401) {
+        logout(false);
+        throw new Error((payload && payload.error) || "管理令牌无效");
+      }
+      if (!response.ok) throw new Error((payload && payload.error) || `请求失败（${response.status}）`);
+      return payload;
+    }
+    function showGate(message) {
+      el.dashboard.classList.add("hidden");
+      el.topActions.classList.add("hidden");
+      el.gate.classList.remove("hidden");
+      el.gateError.textContent = message || "";
+    }
+    function showDashboard() {
+      el.gate.classList.add("hidden");
+      el.dashboard.classList.remove("hidden");
+      el.topActions.classList.remove("hidden");
+      el.gateError.textContent = "";
+    }
+    function logout(showMessage = true) {
+      state.token = "";
+      sessionStorage.removeItem(TOKEN_KEY);
+      el.tokenInput.value = "";
+      showGate(showMessage ? "已退出管理页" : "");
+    }
+    async function connect() {
+      const token = el.tokenInput.value.trim();
+      if (!token) { el.gateError.textContent = "请输入管理令牌"; return; }
+      state.token = token;
+      el.connectBtn.disabled = true;
+      el.gateError.textContent = "";
+      try {
+        await api("/users");
+        sessionStorage.setItem(TOKEN_KEY, token);
+        showDashboard();
+        await loadAll();
+      } catch (error) {
+        showGate(error.message || "连接失败");
+      } finally {
+        el.connectBtn.disabled = false;
+      }
+    }
+    function renderUsage(usage) {
+      state.usage = usage;
+      const devices = Array.isArray(usage.devices) ? usage.devices : [];
+      el.statDevices.textContent = number(devices.length);
+      el.statActive.textContent = `今日活跃 ${number(usage.activeDevicesToday)}`;
+      el.statToday.textContent = number(usage.recognitionsToday);
+      el.statTodaySub.textContent = `成功 ${number(usage.successToday)} · 失败 ${number(usage.errorToday)}`;
+      el.statMonth.textContent = number(usage.recognitionsMonth);
+      el.statMonthSub.textContent = `成功 ${number(usage.successMonth)} · 失败 ${number(usage.errorMonth)}`;
+      el.statLatency.textContent = usage.avgLatencyMsToday ? latency(usage.avgLatencyMsToday) : "—";
+      if (!devices.length) {
+        el.deviceRows.innerHTML = '<tr><td colspan="8" class="empty">还没有设备调用记录。</td></tr>';
+        return;
+      }
+      el.deviceRows.innerHTML = devices.map((device) => `
+        <tr>
+          <td><code title="${escapeHtml(device.id)}">${escapeHtml(shortId(device.id))}…</code></td>
+          <td>${escapeHtml(platformLabel(device.platform))}</td>
+          <td>${escapeHtml(device.appVersion || "—")}</td>
+          <td><strong class="num">${number(device.daily && device.daily.success)}</strong> / ${number(device.dailyLimit)}<div class="sub">剩 ${number(device.dailyRemaining)}</div></td>
+          <td><strong class="num">${number(device.monthly && device.monthly.success)}</strong> / ${number(device.monthlyLimit)}<div class="sub">剩 ${number(device.monthlyRemaining)}</div></td>
+          <td><span class="ok">${number(device.daily && device.daily.success)}</span> / <span class="bad">${number(device.daily && device.daily.error)}</span></td>
+          <td>${latency(device.daily && device.daily.avgLatencyMs)}</td>
+          <td>${formatTime(device.lastSeenAt)}</td>
+        </tr>`).join("");
+    }
+    function renderConfig(config) {
+      state.config = config;
+      el.cfgBaseUrl.value = config.baseUrl || "";
+      el.cfgModel.value = config.model || "";
+      el.cfgKey.value = "";
+      const source = config.source === "file" ? "文件配置" : config.source === "env" ? "环境变量" : "未配置";
+      el.configBadge.textContent = config.configured ? `已配置 · ${source}` : "未配置";
+      el.configBadge.classList.toggle("ready", Boolean(config.configured));
+    }
+    function renderUsers(payload) {
+      const users = Array.isArray(payload.users) ? payload.users : [];
+      state.users = users;
+      el.statUsers.textContent = number(users.length);
+      el.statUsersSub.textContent = `同步码用户 · 设备 ${number(users.reduce((sum, user) => sum + (user.devices || 0), 0))}`;
+      el.userSummary.textContent = users.length ? `${users.length} 个用户 · 点击「查看数据」查看完整记录` : "还没有用户同步数据";
+      if (!users.length) {
+        el.userRows.innerHTML = '<tr><td colspan="8" class="empty">还没有用户。手机 App 首次同步后会出现在这里。</td></tr>';
+        return;
+      }
+      el.userRows.innerHTML = users.map((user) => `
+        <tr>
+          <td><div class="user-name">${escapeHtml(user.name || "未命名用户")}</div><div class="sub"><code title="${escapeHtml(user.userId)}">${escapeHtml(shortId(user.userId))}…</code></div></td>
+          <td class="sync-code"><code>${escapeHtml(formatSyncCode(user.syncCode))}</code></td>
+          <td class="num">${number(user.devices)}</td>
+          <td>${escapeHtml(platformLabel(user.platform))}<div class="sub">${escapeHtml(user.appVersion || "—")}</div></td>
+          <td class="num">${number(user.entries)}</td>
+          <td class="num">${number(user.weights)}</td>
+          <td>${formatTime(user.lastSeenAt)}</td>
+          <td><button type="button" class="tiny" data-user="${escapeHtml(user.userId)}">查看数据</button></td>
+        </tr>`).join("");
+    }
+    function renderDetail(payload) {
+      const data = payload.data;
+      el.detail.classList.remove("hidden");
+      el.detailTitle.textContent = data && data.profile ? (data.profile.name || "用户数据") : "用户数据";
+      el.detailMeta.textContent = `用户 ${payload.userId} · 同步码 ${formatSyncCode(payload.syncCode)} · revision ${payload.revision} · 更新 ${formatTime(payload.updatedAt)}`;
+      if (!data) {
+        el.detailBody.innerHTML = '<div class="empty">这个用户还没有同步数据。</div>';
+        return;
+      }
+      const profile = data.profile || {};
+      const entries = Array.isArray(data.entries) ? [...data.entries] : [];
+      const weights = Array.isArray(data.weights) ? [...data.weights] : [];
+      entries.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
+      weights.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
+      const profileCells = [
+        ["昵称", profile.name || "—"],
+        ["性别 / 年龄", `${sexLabel(profile.sex)} / ${number(profile.age)} 岁`],
+        ["身高", `${number(profile.heightCm)} cm`],
+        ["起始 / 目标体重", `${number(profile.startWeightKg)} / ${number(profile.targetWeightKg)} kg`],
+        ["目标", goalLabel(profile.goal)],
+        ["活动量", activityLabel(profile.activity)],
+        ["每周节奏", `${number(profile.weeklyPaceKg)} kg`],
+        ["完成引导", data.onboarded ? "是" : "否"],
+      ];
+      el.detailBody.innerHTML = `
+        <div class="profile-grid">${profileCells.map(([label, value]) => `<div class="profile-cell"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>
+        <div class="data-section">
+          <h3>饮食记录 · ${entries.length} 条</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>日期</th><th>餐次</th><th>食物</th><th>份量</th><th>热量</th><th>蛋白 / 碳水 / 脂肪</th><th>来源</th></tr></thead>
+            <tbody>${entries.length ? entries.map((entry) => `
+              <tr>
+                <td>${escapeHtml(entry.date)}</td>
+                <td>${escapeHtml(mealLabel(entry.meal))}</td>
+                <td>${escapeHtml(entry.emoji || "")} ${escapeHtml(entry.name)}</td>
+                <td>${number(entry.grams)} g</td>
+                <td class="num">${number(entry.kcal)} kcal</td>
+                <td class="num">${number(entry.protein)} / ${number(entry.carbs)} / ${number(entry.fat)} g</td>
+                <td>${escapeHtml(sourceLabel(entry.source))}</td>
+              </tr>`).join("") : '<tr><td colspan="7" class="empty">没有饮食记录</td></tr>'}</tbody>
+          </table></div>
+        </div>
+        <div class="data-section">
+          <h3>体重记录 · ${weights.length} 条</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>日期</th><th>体重</th><th>记录时间</th></tr></thead>
+            <tbody>${weights.length ? weights.map((weight) => `
+              <tr>
+                <td>${escapeHtml(weight.date)}</td>
+                <td class="num">${number(weight.kg)} kg</td>
+                <td>${formatTime(weight.createdAt ? new Date(weight.createdAt).toISOString() : "")}</td>
+              </tr>`).join("") : '<tr><td colspan="3" class="empty">没有体重记录</td></tr>'}</tbody>
+          </table></div>
+        </div>
+        <div class="raw-toggle"><button type="button" class="ghost tiny" id="rawToggleBtn">查看原始 JSON</button><pre class="raw-json hidden" id="rawJson"></pre></div>
+      `;
+      const rawToggle = document.getElementById("rawToggleBtn");
+      const rawJson = document.getElementById("rawJson");
+      rawJson.textContent = JSON.stringify(data, null, 2);
+      rawToggle.addEventListener("click", () => {
+        const hidden = rawJson.classList.toggle("hidden");
+        rawToggle.textContent = hidden ? "查看原始 JSON" : "收起原始 JSON";
+      });
+    }
+    async function openUser(userId) {
+      if (!userId) return;
+      state.detailUserId = userId;
+      el.detail.classList.remove("hidden");
+      el.detailTitle.textContent = "正在加载…";
+      el.detailMeta.textContent = userId;
+      el.detailBody.innerHTML = '<div class="empty">正在读取用户数据…</div>';
+      el.detail.scrollIntoView({ behavior: "smooth", block: "start" });
+      try {
+        const payload = await api(`/users/${encodeURIComponent(userId)}`);
+        renderDetail(payload);
+      } catch (error) {
+        el.detailBody.innerHTML = `<div class="empty">${escapeHtml(error.message || "读取失败")}</div>`;
+      }
+    }
+    async function loadAll() {
+      const [usersPayload, config, usagePayload] = await Promise.all([
+        api("/users"),
+        api("/config"),
+        api("/usage"),
+      ]);
+      renderUsers(usersPayload);
+      renderConfig(config);
+      renderUsage(usagePayload);
+      if (state.detailUserId) {
+        try {
+          const payload = await api(`/users/${encodeURIComponent(state.detailUserId)}`);
+          renderDetail(payload);
+        } catch (_) { /* user may have been removed */ }
+      }
+    }
+    async function refreshAll() {
+      el.refreshBtn.disabled = true;
+      el.refreshUsersBtn.disabled = true;
+      el.refreshUsageBtn.disabled = true;
+      try {
+        await loadAll();
+        showToast("已刷新");
+      } catch (error) {
+        showToast(error.message || "刷新失败", "error");
+      } finally {
+        el.refreshBtn.disabled = false;
+        el.refreshUsersBtn.disabled = false;
+        el.refreshUsageBtn.disabled = false;
+      }
+    }
+    async function saveConfig(event) {
+      event.preventDefault();
+      const baseUrl = el.cfgBaseUrl.value.trim();
+      const model = el.cfgModel.value.trim();
+      const apiKey = el.cfgKey.value.trim();
+      if (!baseUrl || !model) { showToast("请填写 API 地址和模型名称", "error"); return; }
+      el.saveConfigBtn.disabled = true;
+      try {
+        const config = await api("/config", { method: "PUT", body: JSON.stringify({ baseUrl, model, apiKey }) });
+        renderConfig(config);
+        showToast("模型配置已保存");
+      } catch (error) {
+        showToast(error.message || "保存失败", "error");
+      } finally {
+        el.saveConfigBtn.disabled = false;
+      }
+    }
+    async function clearConfig() {
+      if (!window.confirm("清除文件里的模型配置？如果环境变量没有配置，手机端托管识别会暂时不可用。")) return;
+      el.clearConfigBtn.disabled = true;
+      try {
+        const config = await api("/config", { method: "DELETE" });
+        renderConfig(config);
+        showToast(config.configured ? "已清除文件配置，回退到环境变量" : "模型配置已清除");
+      } catch (error) {
+        showToast(error.message || "清除失败", "error");
+      } finally {
+        el.clearConfigBtn.disabled = false;
+      }
+    }
+    el.connectBtn.addEventListener("click", connect);
+    el.tokenInput.addEventListener("keydown", (event) => { if (event.key === "Enter") connect(); });
+    el.refreshBtn.addEventListener("click", refreshAll);
+    el.refreshUsersBtn.addEventListener("click", refreshAll);
+    el.refreshUsageBtn.addEventListener("click", refreshAll);
+    el.logoutBtn.addEventListener("click", () => logout(true));
+    el.configForm.addEventListener("submit", saveConfig);
+    el.clearConfigBtn.addEventListener("click", clearConfig);
+    el.closeDetailBtn.addEventListener("click", () => { el.detail.classList.add("hidden"); state.detailUserId = ""; });
+    el.userRows.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-user]");
+      if (button) openUser(button.getAttribute("data-user"));
+    });
+    const savedToken = sessionStorage.getItem(TOKEN_KEY);
+    if (savedToken) {
+      state.token = savedToken;
+      el.tokenInput.value = savedToken;
+      showDashboard();
+      loadAll().catch((error) => showGate(error.message || "连接失败"));
+    }
+  </script>
+</body>
+</html>
