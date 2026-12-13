@@ -24,6 +24,10 @@ const ADMIN_TOKEN = String(process.env.ADMIN_TOKEN || '').trim();
 const FREE_DAILY_LIMIT = intEnv('FREE_DAILY_LIMIT', 15);
 const FREE_MONTHLY_LIMIT = intEnv('FREE_MONTHLY_LIMIT', 200);
 const IP_DAILY_LIMIT = intEnv('IP_DAILY_LIMIT', 60);
+const USAGE_KEEP_IMAGES = /^(1|true|yes)$/i.test(String(process.env.USAGE_KEEP_IMAGES || ''));
+const USAGE_IMAGE_DAYS = intEnv('USAGE_IMAGE_DAYS', 7);
+const USAGE_IMAGE_LIMIT = intEnv('USAGE_IMAGE_LIMIT', 12);
+const USAGE_IMAGE_DIR = path.join(DATA_DIR, 'usage-images');
 const TRUST_PROXY = /^(1|true|yes)$/i.test(String(process.env.TRUST_PROXY || ''));
 
 const DEVICE_SECRET = await loadDeviceSecret();
@@ -33,6 +37,9 @@ const usage = new UsageStore({
   dailyLimit: FREE_DAILY_LIMIT,
   monthlyLimit: FREE_MONTHLY_LIMIT,
   ipDailyLimit: IP_DAILY_LIMIT,
+  imageDir: USAGE_KEEP_IMAGES ? USAGE_IMAGE_DIR : '',
+  imageRetentionDays: USAGE_IMAGE_DAYS,
+  imageLimit: USAGE_IMAGE_LIMIT,
 });
 await usage.init();
 const users = new UserStore({ filePath: USERS_PATH });
@@ -465,6 +472,17 @@ function validateImage(image) {
   }
 }
 
+async function makeUsageThumbnail(image) {
+  const match = /^data:image\/jpeg;base64,([\s\S]+)$/i.exec(image);
+  if (!match) return null;
+  const buffer = Buffer.from(match[1], 'base64');
+  if (!buffer.length) return null;
+  return sharp(buffer, { animated: false })
+    .resize({ width: 480, height: 480, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 72 })
+    .toBuffer();
+}
+
 // ── 用户数据校验 ─────────────────────────────────────────
 
 function stringField(value, maxLength) {
@@ -608,14 +626,18 @@ app.post(
       : 'unknown';
     const appVersion = String(req.body?.appVersion || '').slice(0, 40);
     const syncCode = String(req.body?.syncCode || '').slice(0, 30);
-    const ipHash = hashIp(ip);
-
-    const registered = await users.registerDevice(deviceId, {
+    const deviceMeta = {
       platform,
       appVersion,
+      manufacturer: stringField(req.body?.deviceManufacturer, 40),
+      model: stringField(req.body?.deviceModel, 40),
+      osVersion: stringField(req.body?.osVersion, 30),
       syncCode,
-    });
-    const quota = await usage.registerDevice(deviceId, { platform, appVersion, ipHash });
+    };
+    const ipHash = hashIp(ip);
+
+    const registered = await users.registerDevice(deviceId, deviceMeta);
+    const quota = await usage.registerDevice(deviceId, { ...deviceMeta, ipHash });
     const token = deviceAuth.issue(deviceId, registered.user.userId);
 
     res.json({
@@ -640,6 +662,7 @@ app.get(
       model: config?.model || '',
       source: config?.source || 'none',
       quota: usage.getQuota(req.deviceId, hashIp(clientIp(req))),
+      imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
       serverTime: new Date().toISOString(),
     });
   }),
@@ -703,6 +726,15 @@ app.post(
     }
 
     const image = await normalizeImage(req.body.image);
+    const storeUsageImage = usage.imagesEnabled && req.body?.usageImageAck === true;
+    let usageThumbnail = null;
+    if (storeUsageImage) {
+      try {
+        usageThumbnail = await makeUsageThumbnail(image);
+      } catch (error) {
+        console.warn('[usage] 生成识别缩略图失败：', error?.message || error);
+      }
+    }
     const userText = note
       ? `请识别这张食物照片。用户补充说明（仅作份量参考）：${note}`
       : '请识别这张食物照片，估算食物种类、份量和营养数据。';
@@ -726,6 +758,9 @@ app.post(
         success: true,
         latencyMs: Date.now() - startedAt,
       });
+      if (usageThumbnail) {
+        await usage.storeImage(req.deviceId, usageThumbnail, { success: true, userId: req.userId });
+      }
 
       res.json({
         ok: true,
@@ -739,6 +774,9 @@ app.post(
         success: false,
         latencyMs: Date.now() - startedAt,
       });
+      if (usageThumbnail) {
+        await usage.storeImage(req.deviceId, usageThumbnail, { success: false, userId: req.userId });
+      }
       throw error;
     }
   }),
@@ -778,8 +816,14 @@ app.put(
 
 app.get('/users', requireAdmin, (_req, res) => {
   res.set('Cache-Control', 'no-store');
+  const userList = users.listUsers().map((user) => ({
+    ...user,
+    photos: usage.countUserImages(user.userId, user.deviceIds),
+  }));
   res.json({
-    users: users.listUsers(),
+    users: userList,
+    imagesEnabled: usage.imagesEnabled,
+    imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
     limits: {
       daily: FREE_DAILY_LIMIT,
       monthly: FREE_MONTHLY_LIMIT,
@@ -792,8 +836,16 @@ app.get(
   '/users/:userId',
   requireAdmin,
   wrap(async (req, res) => {
+    const user = users.get(req.params.userId);
+    const payload = users.getData(req.params.userId);
     res.set('Cache-Control', 'no-store');
-    res.json(users.getData(req.params.userId));
+    res.json({
+      ...payload,
+      devices: Array.isArray(user?.devices) ? [...user.devices] : [],
+      photos: usage.listUserImages(req.params.userId, user?.devices || []),
+      imagesEnabled: usage.imagesEnabled,
+      imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
+    });
   }),
 );
 
@@ -836,14 +888,39 @@ app.delete(
 
 app.get('/usage', requireAdmin, (_req, res) => {
   res.set('Cache-Control', 'no-store');
+  const devices = usage.listDevices().map((device) => ({
+    ...device,
+    account: users.describeDevice(device.id),
+  }));
   res.json({
     ...usage.stats(),
-    devices: usage.listDevices(),
+    devices,
+    imagesEnabled: usage.imagesEnabled,
+    imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
+    imageLimit: usage.imageLimit,
     limits: {
       daily: FREE_DAILY_LIMIT,
       monthly: FREE_MONTHLY_LIMIT,
       ipDaily: IP_DAILY_LIMIT,
     },
+  });
+});
+
+app.get('/usage/images/:deviceId/:imageId', requireAdmin, (req, res) => {
+  if (!usage.imagesEnabled) {
+    res.status(404).json({ error: '识别缩略图留存未开启' });
+    return;
+  }
+  const filePath = usage.imagePath(req.params.deviceId, req.params.imageId);
+  if (!filePath) {
+    res.status(404).json({ error: '图片不存在' });
+    return;
+  }
+  res.set('Cache-Control', 'private, max-age=300');
+  res.sendFile(filePath, (error) => {
+    if (error && !res.headersSent) {
+      res.status(404).json({ error: '图片不存在或已过期' });
+    }
   });
 });
 

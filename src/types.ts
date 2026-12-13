@@ -145,6 +145,7 @@ export interface LlmConfigInfo {
   managedConfigured: boolean;
   managedModel: string;
   managedMessage: string;
+  managedImageRetentionDays: number;
   quota: AiQuota | null;
   byokConfigured: boolean;
   byokBaseUrl: string;

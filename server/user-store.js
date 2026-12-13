@@ -142,6 +142,9 @@ export class UserStore {
     user.lastSeenAt = nowISO();
     if (meta.platform) user.platform = String(meta.platform).slice(0, 20);
     if (meta.appVersion) user.appVersion = String(meta.appVersion).slice(0, 40);
+    if (meta.manufacturer) user.deviceManufacturer = String(meta.manufacturer).slice(0, 40);
+    if (meta.model) user.deviceModel = String(meta.model).slice(0, 40);
+    if (meta.osVersion) user.osVersion = String(meta.osVersion).slice(0, 30);
     await this.save();
 
     return {
@@ -154,6 +157,18 @@ export class UserStore {
   getByDevice(deviceId) {
     const userId = this.data.devices[deviceId];
     return userId ? this.data.users[userId] || null : null;
+  }
+
+  describeDevice(deviceId) {
+    const userId = this.data.devices[deviceId];
+    const user = userId ? this.data.users[userId] : null;
+    if (!user) return null;
+    return {
+      userId,
+      syncCode: user.syncCode,
+      name: user.data?.profile?.name || '',
+      onboarded: Boolean(user.data?.onboarded),
+    };
   }
 
   get(userId) {
@@ -174,8 +189,12 @@ export class UserStore {
         createdAt: user.createdAt,
         lastSeenAt: user.lastSeenAt,
         devices: user.devices?.length || 0,
+        deviceIds: Array.isArray(user.devices) ? [...user.devices] : [],
         platform: user.platform || 'unknown',
         appVersion: user.appVersion || '',
+        deviceManufacturer: user.deviceManufacturer || '',
+        deviceModel: user.deviceModel || '',
+        osVersion: user.osVersion || '',
         onboarded: Boolean(user.data?.onboarded),
         revision: user.revision || 0,
         dataUpdatedAt: user.dataUpdatedAt,

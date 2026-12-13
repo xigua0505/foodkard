@@ -2,10 +2,11 @@ name: foodkard
 
 services:
   foodkard:
+    image: xswitch.tencentcloudcr.com/agora/foodkard:1.2.0
+    pull_policy: always
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: foodkard-server:1.2.0
     restart: unless-stopped
     env_file:
       - .env

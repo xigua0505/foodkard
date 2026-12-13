@@ -356,8 +356,10 @@ export function AIConfigSheet({ open, onClose, onSaved }: AIConfigSheetProps) {
             <div className="security-note">
               <ShieldCheck size={16} />
               <p>
-                模型 API Key 只保存在服务端，不会下发到手机。照片会发送到你的服务端用于本次识别，
-                服务端默认不保存照片，只记录匿名设备 ID、平台、次数、耗时和成功率。
+                模型 API Key 只保存在服务端，不会下发到手机。
+                {info?.managedImageRetentionDays
+                  ? `照片会发送到你的服务端用于本次识别；服务端会保留最近 ${info.managedImageRetentionDays} 天的识别缩略图，管理员可在对应用户的记录中查看，原图不会保存。`
+                  : '照片会发送到你的服务端用于本次识别，服务端默认不保存照片，只记录匿名设备 ID、机型、平台、次数、耗时和成功率。'}
               </p>
             </div>
           </>

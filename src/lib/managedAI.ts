@@ -1,8 +1,9 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { Device } from '@capacitor/device';
 import { Preferences } from '@capacitor/preferences';
 import type { AiMode, AiQuota, AiResult, AppData } from '../types';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.2.1';
 
 const MODE_KEY = 'foodkard.ai.mode.v2';
 const SERVER_KEY = 'foodkard.ai.server.v2';
@@ -10,6 +11,7 @@ const DEVICE_ID_KEY = 'foodkard.device.id.v1';
 const TOKEN_KEY = 'foodkard.device.token.v1';
 const USER_ID_KEY = 'foodkard.user.id.v1';
 const SYNC_CODE_KEY = 'foodkard.sync.code.v1';
+const DEVICE_META_VERSION_KEY = 'foodkard.device.meta.version.v1';
 const BYOK_KEY = 'foodkard.llm.config.v1';
 const BYOK_FALLBACK_KEY = 'foodkard.llm.config.fallback';
 const ENV_SERVER = String(import.meta.env.VITE_API_BASE_URL || '').trim();
@@ -88,11 +90,13 @@ export interface ManagedStatus {
   message: string;
   quota: AiQuota | null;
   serverUrl: string;
+  imageRetentionDays: number;
 }
 
 let managedStatusCache: { at: number; value: ManagedStatus } | null = null;
 let sessionPromise: Promise<DeviceSession> | null = null;
 let registerBlockedUntil = 0;
+let reportedDeviceMetaVersion = '';
 
 export function invalidateManagedStatus(): void {
   managedStatusCache = null;
@@ -217,6 +221,58 @@ export async function getUserId(): Promise<string | null> {
   return readStore(USER_ID_KEY);
 }
 
+interface DeviceMeta {
+  manufacturer: string;
+  model: string;
+  osVersion: string;
+}
+
+function parseBrowserDevice(): DeviceMeta {
+  if (typeof navigator === 'undefined') return { manufacturer: '', model: '', osVersion: '' };
+  const ua = navigator.userAgent || '';
+  const ios = /(iPhone|iPad|iPod).*?OS\s+([\d_]+)/i.exec(ua);
+  if (ios) {
+    return {
+      manufacturer: 'Apple',
+      model: ios[1] === 'iPad' ? 'iPad' : ios[1] === 'iPod' ? 'iPod touch' : 'iPhone',
+      osVersion: ios[2].replace(/_/g, '.'),
+    };
+  }
+  const android = /Android\s+([\d.]+);\s*(?:[a-z]{2}[-_][A-Za-z]{2};\s*)?([^;)]+?)(?:\s+Build\/|;|\))/i.exec(ua);
+  if (android) {
+    let model = android[2].trim();
+    if (!model || /^(wv|mobile|tablet)$/i.test(model)) model = 'Android';
+    return { manufacturer: '', model, osVersion: android[1] };
+  }
+  const windows = /Windows NT ([\d.]+)/i.exec(ua);
+  if (windows) return { manufacturer: 'PC', model: 'Windows', osVersion: windows[1] };
+  if (/Macintosh/i.test(ua)) return { manufacturer: 'Apple', model: 'Mac', osVersion: '' };
+  return { manufacturer: '', model: '', osVersion: '' };
+}
+
+async function getDeviceMeta(): Promise<DeviceMeta> {
+  let meta: DeviceMeta = { manufacturer: '', model: '', osVersion: '' };
+  if (nativePlatform()) {
+    try {
+      const info = await Device.getInfo();
+      meta = {
+        manufacturer: info.manufacturer || '',
+        model: info.model || '',
+        osVersion: info.osVersion || '',
+      };
+    } catch {
+      meta = parseBrowserDevice();
+    }
+  } else {
+    meta = parseBrowserDevice();
+  }
+  return {
+    manufacturer: meta.manufacturer.trim().slice(0, 40),
+    model: meta.model.trim().slice(0, 40),
+    osVersion: meta.osVersion.trim().slice(0, 30),
+  };
+}
+
 async function registerDevice(syncCode = ''): Promise<DeviceSession> {
   if (nativePlatform() && !(await getServerUrl())) {
     throw new ManagedError(0, '尚未配置托管服务地址，请到 AI 设置里填写');
@@ -225,6 +281,7 @@ async function registerDevice(syncCode = ''): Promise<DeviceSession> {
     throw new ManagedError(429, '注册服务暂时不可用，请稍后再试');
   }
   const deviceId = await getDeviceId();
+  const deviceMeta = await getDeviceMeta();
   let payload: {
     token: string;
     deviceId: string;
@@ -241,6 +298,9 @@ async function registerDevice(syncCode = ''): Promise<DeviceSession> {
         deviceId,
         platform: Capacitor.getPlatform(),
         appVersion: APP_VERSION,
+        deviceModel: deviceMeta.model || undefined,
+        deviceManufacturer: deviceMeta.manufacturer || undefined,
+        osVersion: deviceMeta.osVersion || undefined,
         syncCode: syncCode || undefined,
       },
       auth: false,
@@ -257,6 +317,8 @@ async function registerDevice(syncCode = ''): Promise<DeviceSession> {
   await writeStore(TOKEN_KEY, payload.token);
   await writeStore(USER_ID_KEY, payload.userId);
   await writeStore(SYNC_CODE_KEY, payload.syncCode || '');
+  await writeStore(DEVICE_META_VERSION_KEY, APP_VERSION);
+  reportedDeviceMetaVersion = APP_VERSION;
   return {
     token: payload.token,
     deviceId: payload.deviceId || deviceId,
@@ -274,6 +336,14 @@ export async function ensureManagedSession(): Promise<DeviceSession> {
     const token = await getDeviceToken();
     const userId = await getUserId();
     if (token && userId) {
+      const metaVersion = reportedDeviceMetaVersion || (await readStore(DEVICE_META_VERSION_KEY)) || '';
+      if (metaVersion !== APP_VERSION) {
+        try {
+          return await registerDevice();
+        } catch {
+          // 设备信息上报失败不影响已有令牌，下次启动再试。
+        }
+      }
       return {
         token,
         deviceId: await getDeviceId(),
@@ -416,6 +486,7 @@ export async function getManagedStatus(force = false): Promise<ManagedStatus> {
       message: '尚未配置托管服务地址，请填写你的服务端 HTTPS 地址',
       quota: null,
       serverUrl,
+      imageRetentionDays: 0,
     };
     managedStatusCache = { at: Date.now(), value };
     return value;
@@ -427,6 +498,7 @@ export async function getManagedStatus(force = false): Promise<ManagedStatus> {
       configured: boolean;
       model: string;
       quota: AiQuota;
+      imageRetentionDays?: number;
     }>('/api/ai/status');
     const value = {
       available: true,
@@ -435,6 +507,10 @@ export async function getManagedStatus(force = false): Promise<ManagedStatus> {
       message: status.configured ? '' : '服务端已连接，但还没有配置视觉模型',
       quota: status.quota || null,
       serverUrl,
+      imageRetentionDays:
+        Number.isFinite(Number(status.imageRetentionDays)) && Number(status.imageRetentionDays) > 0
+          ? Math.round(Number(status.imageRetentionDays))
+          : 0,
     };
     managedStatusCache = { at: Date.now(), value };
     return value;
@@ -446,6 +522,7 @@ export async function getManagedStatus(force = false): Promise<ManagedStatus> {
       message: error instanceof Error ? error.message : '无法连接托管服务',
       quota: null,
       serverUrl,
+      imageRetentionDays: 0,
     };
     managedStatusCache = { at: Date.now(), value };
     return value;
@@ -455,7 +532,7 @@ export async function getManagedStatus(force = false): Promise<ManagedStatus> {
 export async function recognizeFoodManaged(image: string, note: string): Promise<AiResult> {
   const payload = await requestJson<{ result: AiResult; quota: AiQuota }>('/api/ai/recognize', {
     method: 'POST',
-    body: { image, note },
+    body: { image, note, usageImageAck: true },
     timeoutMs: 95_000,
   });
   if (!payload?.result) throw new ManagedError(502, '托管服务没有返回识别结果');

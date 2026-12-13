@@ -98,11 +98,37 @@
     .bad { color: var(--danger); font-weight: 700; }
     .muted { color: var(--muted); }
     .empty { text-align: center; color: var(--muted); padding: 30px 10px !important; font-size: 12px; }
-    .user-name { font-weight: 700; color: var(--ink); font-size: 13px; }
-    .sync-code { white-space: nowrap; }
-    .detail { margin-top: 14px; }
-    .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
-    .detail-meta { color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .user-list { display: grid; gap: 12px; }
+    .user-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+    .user-card.open { border-color: #cfe3d3; box-shadow: 0 12px 30px rgba(28, 66, 46, .07); }
+    .user-card-head { display: grid; grid-template-columns: minmax(220px, 1.4fr) minmax(150px, .8fr) auto auto auto; gap: 18px; align-items: center; padding: 15px 16px; }
+    .user-identity { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .user-avatar { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); font-weight: 800; font-size: 15px; flex: 0 0 auto; }
+    .user-identity h3 { margin: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-sync span { display: block; color: var(--muted); font-size: 10px; font-weight: 600; margin-bottom: 4px; }
+    .user-sync code { white-space: nowrap; }
+    .user-metrics { display: flex; align-items: center; gap: 17px; }
+    .user-metric { text-align: right; }
+    .user-metric span { display: block; color: var(--muted); font-size: 10px; margin-bottom: 3px; }
+    .user-metric strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+    .user-last { color: var(--muted); font-size: 11px; line-height: 1.65; white-space: nowrap; }
+    .user-body { border-top: 1px solid var(--line); background: #fcfdfb; padding: 16px; }
+    .user-body .profile-grid { margin-top: 0; }
+    .photo-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .photo-item { display: grid; gap: 5px; width: 76px; }
+    .photo-item .usage-thumb { width: 76px; height: 76px; }
+    .photo-item > span { color: var(--muted); font-size: 10px; line-height: 1.4; text-align: center; }
+    .usage-thumb { position: relative; width: 44px; height: 44px; padding: 0; border-radius: 9px; border: 1px solid var(--line); background: #eef4ec; overflow: hidden; cursor: pointer; flex: 0 0 auto; }
+    .usage-thumb:hover { background: #eef4ec; }
+    .usage-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .usage-thumb.loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #e7efe5 20%, #f7faf5 45%, #e7efe5 70%); background-size: 220% 100%; animation: shimmer 1.1s linear infinite; }
+    .usage-thumb.failed { border-color: #e3b6b1; }
+    .usage-thumb.missing::after { content: "×"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 16px; }
+    @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+    .image-viewer { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgba(15, 36, 24, .72); backdrop-filter: blur(3px); }
+    .image-viewer figure { margin: 0; width: min(760px, 100%); background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(9, 27, 17, .4); }
+    .image-viewer img { display: block; width: 100%; max-height: 72vh; object-fit: contain; background: #10251a; }
+    .image-viewer figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; color: var(--muted); font-size: 11px; line-height: 1.5; }
     .profile-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 14px 0 18px; }
     .profile-cell { background: #f8faf6; border: 1px solid #edf2ea; border-radius: 12px; padding: 11px 12px; }
     .profile-cell span { color: var(--muted); font-size: 10px; }
@@ -110,8 +136,6 @@
     .data-section { margin-top: 18px; }
     .data-section h3 { margin: 0 0 8px; font-size: 14px; }
     .data-section table { min-width: 760px; }
-    .raw-toggle { margin-top: 10px; }
-    .raw-json { background: #f7faf5; border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 320px; overflow: auto; font-size: 11px; white-space: pre-wrap; }
     footer { color: var(--muted); font-size: 11px; line-height: 1.7; text-align: center; margin-top: 18px; }
     .toast { position: fixed; right: 22px; bottom: 22px; z-index: 20; max-width: min(360px, calc(100vw - 44px)); background: #173526; color: #fff; border-radius: 13px; padding: 12px 15px; font-size: 12px; box-shadow: 0 16px 40px rgba(21,50,36,.24); animation: rise .18s ease-out; }
     .toast.error { background: #7e332e; }
@@ -119,10 +143,17 @@
     @media (max-width: 1100px) {
       .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .user-card-head { grid-template-columns: minmax(200px, 1.4fr) minmax(150px, .8fr) auto auto; }
+      .user-last { display: none; }
     }
     @media (max-width: 900px) {
       .grid { grid-template-columns: 1fr; }
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .user-card-head { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+      .user-sync { grid-column: 1; }
+      .user-metrics { grid-column: 1; justify-content: flex-start; }
+      .user-metric { text-align: left; }
+      .user-toggle { grid-column: 2; grid-row: 1; }
     }
     @media (max-width: 560px) {
       .shell { padding: 18px 13px 34px; }
@@ -131,6 +162,8 @@
       .brand h1 span { display: block; margin: 2px 0 0; }
       .gate { margin-top: 22px; padding: 22px; }
       .card { padding: 18px; border-radius: 18px; }
+      .user-card-head { padding: 13px; }
+      .user-body { padding: 13px; }
       .stats { gap: 9px; }
       .stat { padding: 14px; }
       .stat strong { font-size: 21px; }
@@ -145,7 +178,7 @@
         <div class="logo">食</div>
         <div>
           <h1>食刻 <span>服务端管理</span></h1>
-          <p>用户数据、同步码、模型配置与 AI 用量</p>
+          <p>按用户汇总饮食照片、同步码与 AI 用量</p>
         </div>
       </div>
       <div class="top-actions hidden" id="topActions">
@@ -197,8 +230,8 @@
           <h2>服务端范围</h2>
           <ul class="info-list">
             <li><span class="dot"></span><span><b>用户数据</b>个人资料、饮食、体重和方案同步保存在 users.json。</span></li>
-            <li><span class="dot"></span><span><b>多设备</b>同一个同步码下的设备共享一份服务端数据。</span></li>
-            <li><span class="dot"></span><span><b>管理员可见</b>管理页可以查看所有用户的完整数据。</span></li>
+            <li><span class="dot"></span><span><b>多设备</b>同一个同步码下的设备共享数据，识别照片统一归到用户下。</span></li>
+            <li><span class="dot"></span><span><b>管理员可见</b>管理页按用户查看全部饮食记录和识别照片。</span></li>
             <li><span class="dot"></span><span><b>独立 App</b>服务端不提供 Web 前端，手机 App 是唯一用户界面。</span></li>
           </ul>
         </article>
@@ -206,60 +239,14 @@
 
       <section class="card" style="margin-bottom:14px">
         <div class="card-head">
-          <div><h2>用户与同步数据</h2><p id="userSummary">按最近活跃排序</p></div>
-          <button type="button" class="ghost" id="refreshUsersBtn">刷新</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>用户</th>
-                <th>同步码</th>
-                <th>设备</th>
-                <th>平台 / App</th>
-                <th>饮食记录</th>
-                <th>体重记录</th>
-                <th>最后活跃</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody id="userRows"><tr><td colspan="8" class="empty">连接后加载用户</td></tr></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="card detail hidden" id="userDetail">
-        <div class="detail-head">
-          <div>
-            <h2 id="detailTitle">用户数据</h2>
-            <p class="detail-meta" id="detailMeta"></p>
+          <div><h2>用户与同步数据</h2><p id="userSummary">按最近活跃排序 · 每个用户汇总全部饮食和照片</p></div>
+          <div class="form-actions" style="margin-top:0">
+            <button type="button" class="ghost" id="toggleAllUsersBtn">展开全部</button>
+            <button type="button" class="ghost" id="refreshUsersBtn">刷新</button>
           </div>
-          <button type="button" class="ghost" id="closeDetailBtn">关闭</button>
         </div>
-        <div id="detailBody"></div>
-      </section>
-
-      <section class="card" style="margin-bottom:14px">
-        <div class="card-head">
-          <div><h2>匿名设备用量</h2><p>用于额度和调用统计，和用户同步数据分开记录。</p></div>
-          <button type="button" class="ghost" id="refreshUsageBtn">刷新</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>设备</th>
-                <th>平台</th>
-                <th>App</th>
-                <th>今日</th>
-                <th>本月</th>
-                <th>今日成功 / 失败</th>
-                <th>平均耗时</th>
-                <th>最后活跃</th>
-              </tr>
-            </thead>
-            <tbody id="deviceRows"><tr><td colspan="8" class="empty">连接后加载设备</td></tr></tbody>
-          </table>
+        <div class="user-list" id="userCards">
+          <div class="empty">连接后加载用户</div>
         </div>
       </section>
 
@@ -267,11 +254,29 @@
     </main>
   </div>
 
+  <div class="image-viewer hidden" id="imageViewer">
+    <figure>
+      <img id="imageViewerImg" alt="识别缩略图" />
+      <figcaption>
+        <span id="imageViewerMeta"></span>
+        <button type="button" class="ghost tiny" id="closeImageViewer">关闭</button>
+      </figcaption>
+    </figure>
+  </div>
+
   <div class="toast hidden" id="toast"></div>
 
   <script>
     const TOKEN_KEY = "foodkard.admin.token";
-    const state = { token: "", users: [], config: null, usage: null, detailUserId: "" };
+    const state = {
+      token: "",
+      users: [],
+      config: null,
+      usage: null,
+      details: new Map(),
+      expanded: new Set(),
+      loading: new Set(),
+    };
     const el = {
       gate: document.getElementById("gate"),
       gateError: document.getElementById("gateError"),
@@ -298,18 +303,17 @@
       saveConfigBtn: document.getElementById("saveConfigBtn"),
       clearConfigBtn: document.getElementById("clearConfigBtn"),
       userSummary: document.getElementById("userSummary"),
-      userRows: document.getElementById("userRows"),
+      userCards: document.getElementById("userCards"),
       refreshUsersBtn: document.getElementById("refreshUsersBtn"),
-      refreshUsageBtn: document.getElementById("refreshUsageBtn"),
-      deviceRows: document.getElementById("deviceRows"),
-      detail: document.getElementById("userDetail"),
-      detailTitle: document.getElementById("detailTitle"),
-      detailMeta: document.getElementById("detailMeta"),
-      detailBody: document.getElementById("detailBody"),
-      closeDetailBtn: document.getElementById("closeDetailBtn"),
+      toggleAllUsersBtn: document.getElementById("toggleAllUsersBtn"),
+      imageViewer: document.getElementById("imageViewer"),
+      imageViewerImg: document.getElementById("imageViewerImg"),
+      imageViewerMeta: document.getElementById("imageViewerMeta"),
+      closeImageViewer: document.getElementById("closeImageViewer"),
       toast: document.getElementById("toast"),
     };
     let toastTimer = 0;
+    const usageImageUrls = new Set();
 
     function escapeHtml(value) {
       return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
@@ -378,6 +382,12 @@
     }
     function logout(showMessage = true) {
       state.token = "";
+      state.users = [];
+      state.details.clear();
+      state.expanded.clear();
+      state.loading.clear();
+      clearUsageImageUrls();
+      el.userCards.innerHTML = '<div class="empty">连接后加载用户</div>';
       sessionStorage.removeItem(TOKEN_KEY);
       el.tokenInput.value = "";
       showGate(showMessage ? "已退出管理页" : "");
@@ -399,6 +409,55 @@
         el.connectBtn.disabled = false;
       }
     }
+    function clearUsageImageUrls() {
+      for (const url of usageImageUrls) URL.revokeObjectURL(url);
+      usageImageUrls.clear();
+    }
+    function releaseUsageImages(container) {
+      if (!container) return;
+      for (const button of container.querySelectorAll(".usage-thumb[data-url]")) {
+        const url = button.dataset.url;
+        if (!url) continue;
+        URL.revokeObjectURL(url);
+        usageImageUrls.delete(url);
+        delete button.dataset.url;
+      }
+    }
+    async function apiBlob(path) {
+      const response = await fetch(path, { headers: { Authorization: "Bearer " + state.token } });
+      if (response.status === 401) {
+        logout(false);
+        throw new Error("管理令牌无效");
+      }
+      if (!response.ok) throw new Error(`读取图片失败（${response.status}）`);
+      return response.blob();
+    }
+    async function hydrateUsageImages(container = document) {
+      const buttons = Array.from(container.querySelectorAll(".usage-thumb[data-image]"));
+      for (const button of buttons) {
+        if (button.dataset.url) continue;
+        try {
+          const deviceId = button.getAttribute("data-device") || "";
+          const imageId = button.getAttribute("data-image") || "";
+          const blob = await apiBlob(`/usage/images/${encodeURIComponent(deviceId)}/${encodeURIComponent(imageId)}`);
+          const url = URL.createObjectURL(blob);
+          if (!button.isConnected) {
+            URL.revokeObjectURL(url);
+            continue;
+          }
+          usageImageUrls.add(url);
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = "识别缩略图";
+          button.replaceChildren(img);
+          button.classList.remove("loading");
+          button.dataset.url = url;
+        } catch (_) {
+          button.classList.remove("loading");
+          button.classList.add("missing");
+        }
+      }
+    }
     function renderUsage(usage) {
       state.usage = usage;
       const devices = Array.isArray(usage.devices) ? usage.devices : [];
@@ -409,21 +468,6 @@
       el.statMonth.textContent = number(usage.recognitionsMonth);
       el.statMonthSub.textContent = `成功 ${number(usage.successMonth)} · 失败 ${number(usage.errorMonth)}`;
       el.statLatency.textContent = usage.avgLatencyMsToday ? latency(usage.avgLatencyMsToday) : "—";
-      if (!devices.length) {
-        el.deviceRows.innerHTML = '<tr><td colspan="8" class="empty">还没有设备调用记录。</td></tr>';
-        return;
-      }
-      el.deviceRows.innerHTML = devices.map((device) => `
-        <tr>
-          <td><code title="${escapeHtml(device.id)}">${escapeHtml(shortId(device.id))}…</code></td>
-          <td>${escapeHtml(platformLabel(device.platform))}</td>
-          <td>${escapeHtml(device.appVersion || "—")}</td>
-          <td><strong class="num">${number(device.daily && device.daily.success)}</strong> / ${number(device.dailyLimit)}<div class="sub">剩 ${number(device.dailyRemaining)}</div></td>
-          <td><strong class="num">${number(device.monthly && device.monthly.success)}</strong> / ${number(device.monthlyLimit)}<div class="sub">剩 ${number(device.monthlyRemaining)}</div></td>
-          <td><span class="ok">${number(device.daily && device.daily.success)}</span> / <span class="bad">${number(device.daily && device.daily.error)}</span></td>
-          <td>${latency(device.daily && device.daily.avgLatencyMs)}</td>
-          <td>${formatTime(device.lastSeenAt)}</td>
-        </tr>`).join("");
     }
     function renderConfig(config) {
       state.config = config;
@@ -434,42 +478,108 @@
       el.configBadge.textContent = config.configured ? `已配置 · ${source}` : "未配置";
       el.configBadge.classList.toggle("ready", Boolean(config.configured));
     }
-    function renderUsers(payload) {
-      const users = Array.isArray(payload.users) ? payload.users : [];
-      state.users = users;
-      el.statUsers.textContent = number(users.length);
-      el.statUsersSub.textContent = `同步码用户 · 设备 ${number(users.reduce((sum, user) => sum + (user.devices || 0), 0))}`;
-      el.userSummary.textContent = users.length ? `${users.length} 个用户 · 点击「查看数据」查看完整记录` : "还没有用户同步数据";
-      if (!users.length) {
-        el.userRows.innerHTML = '<tr><td colspan="8" class="empty">还没有用户。手机 App 首次同步后会出现在这里。</td></tr>';
+    function userCardElement(userId) {
+      return Array.from(el.userCards.querySelectorAll("[data-user-card]"))
+        .find((card) => card.getAttribute("data-user-card") === userId) || null;
+    }
+    function userCardHtml(user) {
+      const expanded = state.expanded.has(user.userId);
+      return `
+        <article class="user-card${expanded ? " open" : ""}" data-user-card="${escapeHtml(user.userId)}">
+          <div class="user-card-head">
+            <div class="user-identity">
+              <div class="user-avatar">${escapeHtml(String(user.name || "食").slice(0, 1))}</div>
+              <div>
+                <h3>${escapeHtml(user.name || "未命名用户")}</h3>
+                <div class="sub"><code title="${escapeHtml(user.userId)}">${escapeHtml(shortId(user.userId))}…</code> · 创建 ${formatTime(user.createdAt)}</div>
+              </div>
+            </div>
+            <div class="user-sync"><span>同步码</span><code>${escapeHtml(formatSyncCode(user.syncCode))}</code></div>
+            <div class="user-metrics">
+              <div class="user-metric"><span>饮食</span><strong>${number(user.entries)}</strong></div>
+              <div class="user-metric"><span>照片</span><strong>${number(user.photos)}</strong></div>
+              <div class="user-metric"><span>体重</span><strong>${number(user.weights)}</strong></div>
+            </div>
+            <div class="user-last">最后活跃<br>${formatTime(user.lastSeenAt)}<div class="sub">${escapeHtml(platformLabel(user.platform))} · App ${escapeHtml(user.appVersion || "—")}</div></div>
+            <button type="button" class="tiny user-toggle" data-toggle-user="${escapeHtml(user.userId)}" aria-expanded="${expanded}">${expanded ? "收起" : "展开记录"}</button>
+          </div>
+          <div class="user-body hidden" data-user-body="${escapeHtml(user.userId)}"><div class="empty">展开后加载全部记录</div></div>
+        </article>`;
+    }
+    function updateToggleAllLabel() {
+      const allExpanded = state.users.length > 0 && state.users.every((user) => state.expanded.has(user.userId));
+      el.toggleAllUsersBtn.textContent = allExpanded ? "收起全部" : "展开全部";
+    }
+    function setUserExpanded(userId, expanded) {
+      const card = userCardElement(userId);
+      if (!card) return;
+      const button = card.querySelector("button[data-toggle-user]");
+      const body = card.querySelector("[data-user-body]");
+      if (!button || !body) return;
+      if (expanded) {
+        state.expanded.add(userId);
+        card.classList.add("open");
+        body.classList.remove("hidden");
+        button.textContent = "收起";
+        button.setAttribute("aria-expanded", "true");
+        if (state.details.has(userId)) renderUserBody(userId, state.details.get(userId));
+        else loadUserDetail(userId);
+      } else {
+        state.expanded.delete(userId);
+        card.classList.remove("open");
+        body.classList.add("hidden");
+        button.textContent = "展开记录";
+        button.setAttribute("aria-expanded", "false");
+      }
+      updateToggleAllLabel();
+    }
+    function toggleUser(userId) {
+      if (!userId) return;
+      setUserExpanded(userId, !state.expanded.has(userId));
+    }
+    function toggleAllUsers() {
+      const allExpanded = state.users.length > 0 && state.users.every((user) => state.expanded.has(user.userId));
+      for (const user of state.users) setUserExpanded(user.userId, !allExpanded);
+    }
+    async function loadUserDetail(userId) {
+      if (!userId || state.loading.has(userId)) return;
+      if (state.details.has(userId)) {
+        renderUserBody(userId, state.details.get(userId));
         return;
       }
-      el.userRows.innerHTML = users.map((user) => `
-        <tr>
-          <td><div class="user-name">${escapeHtml(user.name || "未命名用户")}</div><div class="sub"><code title="${escapeHtml(user.userId)}">${escapeHtml(shortId(user.userId))}…</code></div></td>
-          <td class="sync-code"><code>${escapeHtml(formatSyncCode(user.syncCode))}</code></td>
-          <td class="num">${number(user.devices)}</td>
-          <td>${escapeHtml(platformLabel(user.platform))}<div class="sub">${escapeHtml(user.appVersion || "—")}</div></td>
-          <td class="num">${number(user.entries)}</td>
-          <td class="num">${number(user.weights)}</td>
-          <td>${formatTime(user.lastSeenAt)}</td>
-          <td><button type="button" class="tiny" data-user="${escapeHtml(user.userId)}">查看数据</button></td>
-        </tr>`).join("");
+      state.loading.add(userId);
+      const card = userCardElement(userId);
+      const body = card ? card.querySelector("[data-user-body]") : null;
+      if (body) body.innerHTML = '<div class="empty">正在加载饮食和照片…</div>';
+      try {
+        const payload = await api(`/users/${encodeURIComponent(userId)}`);
+        state.details.set(userId, payload);
+        if (state.expanded.has(userId)) renderUserBody(userId, payload);
+      } catch (error) {
+        if (state.expanded.has(userId) && body && body.isConnected) {
+          body.innerHTML = `<div class="empty">${escapeHtml(error.message || "读取失败")}</div>`;
+        }
+      } finally {
+        state.loading.delete(userId);
+      }
     }
-    function renderDetail(payload) {
+    function renderUserBody(userId, payload) {
+      const card = userCardElement(userId);
+      const body = card ? card.querySelector("[data-user-body]") : null;
+      if (!body) return;
+      releaseUsageImages(body);
       const data = payload.data;
-      el.detail.classList.remove("hidden");
-      el.detailTitle.textContent = data && data.profile ? (data.profile.name || "用户数据") : "用户数据";
-      el.detailMeta.textContent = `用户 ${payload.userId} · 同步码 ${formatSyncCode(payload.syncCode)} · revision ${payload.revision} · 更新 ${formatTime(payload.updatedAt)}`;
       if (!data) {
-        el.detailBody.innerHTML = '<div class="empty">这个用户还没有同步数据。</div>';
+        body.innerHTML = '<div class="empty">这个用户还没有同步数据。</div>';
         return;
       }
       const profile = data.profile || {};
       const entries = Array.isArray(data.entries) ? [...data.entries] : [];
       const weights = Array.isArray(data.weights) ? [...data.weights] : [];
+      const photos = Array.isArray(payload.photos) ? [...payload.photos] : [];
       entries.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
       weights.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
+      photos.sort((a, b) => String(b.at).localeCompare(String(a.at)));
       const profileCells = [
         ["昵称", profile.name || "—"],
         ["性别 / 年龄", `${sexLabel(profile.sex)} / ${number(profile.age)} 岁`],
@@ -480,10 +590,19 @@
         ["每周节奏", `${number(profile.weeklyPaceKg)} kg`],
         ["完成引导", data.onboarded ? "是" : "否"],
       ];
-      el.detailBody.innerHTML = `
+      const photoHtml = !payload.imagesEnabled
+        ? '<div class="empty">服务端未开启照片留存（USAGE_KEEP_IMAGES），暂时无法查看识别照片。</div>'
+        : photos.length
+          ? `<div class="photo-grid">${photos.map((photo) => `
+              <div class="photo-item">
+                <button type="button" class="usage-thumb loading${photo.success ? "" : " failed"}" data-device="${escapeHtml(photo.deviceId)}" data-image="${escapeHtml(photo.id)}" data-at="${escapeHtml(photo.at)}" data-success="${photo.success ? "1" : "0"}" title="${escapeHtml(formatTime(photo.at))} · ${photo.success ? "识别成功" : "识别失败"}" aria-label="查看识别照片"></button>
+                <span>${formatTime(photo.at)}</span>
+              </div>`).join("")}</div>`
+          : '<div class="empty">还没有识别照片。</div>';
+      body.innerHTML = `
         <div class="profile-grid">${profileCells.map(([label, value]) => `<div class="profile-cell"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>
         <div class="data-section">
-          <h3>饮食记录 · ${entries.length} 条</h3>
+          <h3>全部饮食记录 · ${entries.length} 条</h3>
           <div class="table-wrap"><table>
             <thead><tr><th>日期</th><th>餐次</th><th>食物</th><th>份量</th><th>热量</th><th>蛋白 / 碳水 / 脂肪</th><th>来源</th></tr></thead>
             <tbody>${entries.length ? entries.map((entry) => `
@@ -499,6 +618,11 @@
           </table></div>
         </div>
         <div class="data-section">
+          <h3>全部照片 · ${photos.length} 张</h3>
+          ${photoHtml}
+          ${payload.imagesEnabled ? `<p class="hint">识别缩略图保留 ${number(payload.imageRetentionDays)} 天，按该用户的所有设备汇总。</p>` : ""}
+        </div>
+        <div class="data-section">
           <h3>体重记录 · ${weights.length} 条</h3>
           <div class="table-wrap"><table>
             <thead><tr><th>日期</th><th>体重</th><th>记录时间</th></tr></thead>
@@ -510,30 +634,49 @@
               </tr>`).join("") : '<tr><td colspan="3" class="empty">没有体重记录</td></tr>'}</tbody>
           </table></div>
         </div>
-        <div class="raw-toggle"><button type="button" class="ghost tiny" id="rawToggleBtn">查看原始 JSON</button><pre class="raw-json hidden" id="rawJson"></pre></div>
       `;
-      const rawToggle = document.getElementById("rawToggleBtn");
-      const rawJson = document.getElementById("rawJson");
-      rawJson.textContent = JSON.stringify(data, null, 2);
-      rawToggle.addEventListener("click", () => {
-        const hidden = rawJson.classList.toggle("hidden");
-        rawToggle.textContent = hidden ? "查看原始 JSON" : "收起原始 JSON";
-      });
+      hydrateUsageImages(body);
     }
-    async function openUser(userId) {
-      if (!userId) return;
-      state.detailUserId = userId;
-      el.detail.classList.remove("hidden");
-      el.detailTitle.textContent = "正在加载…";
-      el.detailMeta.textContent = userId;
-      el.detailBody.innerHTML = '<div class="empty">正在读取用户数据…</div>';
-      el.detail.scrollIntoView({ behavior: "smooth", block: "start" });
-      try {
-        const payload = await api(`/users/${encodeURIComponent(userId)}`);
-        renderDetail(payload);
-      } catch (error) {
-        el.detailBody.innerHTML = `<div class="empty">${escapeHtml(error.message || "读取失败")}</div>`;
+    function renderUsers(payload) {
+      clearUsageImageUrls();
+      const users = Array.isArray(payload.users) ? payload.users : [];
+      state.users = users;
+      const liveIds = new Set(users.map((user) => user.userId));
+      for (const id of [...state.expanded]) if (!liveIds.has(id)) state.expanded.delete(id);
+      for (const id of [...state.details.keys()]) if (!liveIds.has(id)) state.details.delete(id);
+      const totalEntries = users.reduce((sum, user) => sum + (Number(user.entries) || 0), 0);
+      const totalPhotos = users.reduce((sum, user) => sum + (Number(user.photos) || 0), 0);
+      el.statUsers.textContent = number(users.length);
+      el.statUsersSub.textContent = `同步码用户 · 饮食 ${number(totalEntries)} 条 · 照片 ${number(totalPhotos)} 张`;
+      el.userSummary.textContent = users.length
+        ? `${users.length} 个用户 · 点击「展开记录」查看全部饮食和照片${payload.imagesEnabled ? `（照片保留 ${number(payload.imageRetentionDays)} 天）` : " · 服务端未开启照片留存"}`
+        : "还没有用户同步数据";
+      if (!users.length) {
+        el.userCards.innerHTML = '<div class="empty">还没有用户。手机 App 首次同步后会出现在这里。</div>';
+        updateToggleAllLabel();
+        return;
       }
+      el.userCards.innerHTML = users.map(userCardHtml).join("");
+      for (const user of users) {
+        if (state.expanded.has(user.userId)) {
+          if (state.details.has(user.userId)) renderUserBody(user.userId, state.details.get(user.userId));
+          else loadUserDetail(user.userId);
+        }
+      }
+      updateToggleAllLabel();
+    }
+    function openImageViewer(button) {
+      const url = button.dataset.url;
+      if (!url) return;
+      el.imageViewerImg.src = url;
+      const at = button.getAttribute("data-at") || "";
+      const success = button.getAttribute("data-success") === "1";
+      el.imageViewerMeta.textContent = `${formatTime(at)} · ${success ? "识别成功" : "识别失败"}`;
+      el.imageViewer.classList.remove("hidden");
+    }
+    function closeImageViewer() {
+      el.imageViewer.classList.add("hidden");
+      el.imageViewerImg.removeAttribute("src");
     }
     async function loadAll() {
       const [usersPayload, config, usagePayload] = await Promise.all([
@@ -544,18 +687,15 @@
       renderUsers(usersPayload);
       renderConfig(config);
       renderUsage(usagePayload);
-      if (state.detailUserId) {
-        try {
-          const payload = await api(`/users/${encodeURIComponent(state.detailUserId)}`);
-          renderDetail(payload);
-        } catch (_) { /* user may have been removed */ }
-      }
     }
     async function refreshAll() {
       el.refreshBtn.disabled = true;
       el.refreshUsersBtn.disabled = true;
-      el.refreshUsageBtn.disabled = true;
+      el.toggleAllUsersBtn.disabled = true;
       try {
+        state.details.clear();
+        state.loading.clear();
+        clearUsageImageUrls();
         await loadAll();
         showToast("已刷新");
       } catch (error) {
@@ -563,7 +703,7 @@
       } finally {
         el.refreshBtn.disabled = false;
         el.refreshUsersBtn.disabled = false;
-        el.refreshUsageBtn.disabled = false;
+        el.toggleAllUsersBtn.disabled = false;
       }
     }
     async function saveConfig(event) {
@@ -600,14 +740,25 @@
     el.tokenInput.addEventListener("keydown", (event) => { if (event.key === "Enter") connect(); });
     el.refreshBtn.addEventListener("click", refreshAll);
     el.refreshUsersBtn.addEventListener("click", refreshAll);
-    el.refreshUsageBtn.addEventListener("click", refreshAll);
+    el.toggleAllUsersBtn.addEventListener("click", toggleAllUsers);
     el.logoutBtn.addEventListener("click", () => logout(true));
     el.configForm.addEventListener("submit", saveConfig);
     el.clearConfigBtn.addEventListener("click", clearConfig);
-    el.closeDetailBtn.addEventListener("click", () => { el.detail.classList.add("hidden"); state.detailUserId = ""; });
-    el.userRows.addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-user]");
-      if (button) openUser(button.getAttribute("data-user"));
+    el.userCards.addEventListener("click", (event) => {
+      const image = event.target.closest("button.usage-thumb");
+      if (image) {
+        openImageViewer(image);
+        return;
+      }
+      const toggle = event.target.closest("button[data-toggle-user]");
+      if (toggle) toggleUser(toggle.getAttribute("data-toggle-user"));
+    });
+    el.closeImageViewer.addEventListener("click", closeImageViewer);
+    el.imageViewer.addEventListener("click", (event) => {
+      if (event.target === el.imageViewer) closeImageViewer();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !el.imageViewer.classList.contains("hidden")) closeImageViewer();
     });
     const savedToken = sessionStorage.getItem(TOKEN_KEY);
     if (savedToken) {

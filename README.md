@@ -24,6 +24,7 @@ Android / iOS App ──HTTPS──▶ 食刻 API（18787）
 - 132 种常见食物库、手动记录、份量调整
 - 服务端保存全部数据，多设备同步码
 - 管理接口可查看所有用户数据
+- 管理页按用户汇总全部饮食记录，可选留存并按用户查看识别缩略图
 - 托管识别 + 自带 Key 双模式
 - Android / iOS 原生相机、相册、触感反馈、启动图
 
@@ -48,7 +49,8 @@ Docker 部署文件和完整文档全部在 `deploy/`：
 cd deploy
 cp .env.example .env
 # 填写 LLM_API_KEY、ADMIN_TOKEN
-docker compose up -d --build
+docker compose pull
+docker compose up -d --no-build
 ```
 
 完整说明见 [`deploy/README.md`](./deploy/README.md)。

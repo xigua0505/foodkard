@@ -1,5 +1,6 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -36,16 +37,31 @@ function addCounts(target, outcome) {
 }
 
 /**
- * 单实例匿名用量存储。数据只包含随机设备 ID、平台、次数和耗时，
+ * 单实例设备用量存储。默认只包含随机设备 ID、机型、平台、次数和耗时，
  * 不保存照片、备注、食物名称或任何账号信息。
- * 多实例部署时应替换为 Postgres/Redis。
+ *
+ * 如果显式配置 imageDir，会额外保存识别照片的小尺寸缩略图，用于管理员
+ * 排查异常调用。缩略图默认保留 7 天、每台设备最多 12 张，仅管理员可读。
+ * 多实例部署时应替换为 Postgres/Redis + 对象存储。
  */
 export class UsageStore {
-  constructor({ filePath, dailyLimit, monthlyLimit, ipDailyLimit }) {
+  constructor({
+    filePath,
+    dailyLimit,
+    monthlyLimit,
+    ipDailyLimit,
+    imageDir = '',
+    imageRetentionDays = 7,
+    imageLimit = 12,
+  }) {
     this.filePath = filePath;
     this.dailyLimit = dailyLimit;
     this.monthlyLimit = monthlyLimit;
     this.ipDailyLimit = ipDailyLimit;
+    this.imageDir = imageDir ? path.resolve(imageDir) : '';
+    this.imagesEnabled = Boolean(this.imageDir);
+    this.imageRetentionDays = Math.min(30, Math.max(1, Math.round(Number(imageRetentionDays) || 7)));
+    this.imageLimit = Math.min(40, Math.max(1, Math.round(Number(imageLimit) || 12)));
     this.data = emptyData();
     this.writeChain = Promise.resolve();
   }
@@ -75,12 +91,17 @@ export class UsageStore {
         lastSeenAt: now,
         platform: 'unknown',
         appVersion: '',
+        manufacturer: '',
+        model: '',
+        osVersion: '',
+        images: [],
         daily: {},
         monthly: {},
         totals: emptyCounts(),
       };
       this.data.devices[deviceId] = device;
     }
+    if (!Array.isArray(device.images)) device.images = [];
     return device;
   }
 
@@ -89,6 +110,9 @@ export class UsageStore {
     device.lastSeenAt = new Date().toISOString();
     if (meta.platform) device.platform = String(meta.platform).slice(0, 20);
     if (meta.appVersion) device.appVersion = String(meta.appVersion).slice(0, 40);
+    if (meta.manufacturer) device.manufacturer = String(meta.manufacturer).slice(0, 40);
+    if (meta.model) device.model = String(meta.model).slice(0, 40);
+    if (meta.osVersion) device.osVersion = String(meta.osVersion).slice(0, 30);
     await this.save();
     return this.getQuota(deviceId, meta.ipHash || 'unknown');
   }
@@ -140,6 +164,107 @@ export class UsageStore {
     await this.save();
   }
 
+  imagePath(deviceId, imageId) {
+    if (!/^[A-Za-z0-9_-]{16,80}$/.test(String(deviceId || ''))) return null;
+    if (!/^\d{13}-[a-f0-9]{12}$/.test(String(imageId || ''))) return null;
+    const base = path.resolve(this.imageDir || path.join(path.dirname(this.filePath), 'usage-images'));
+    const file = path.resolve(base, deviceId, `${imageId}.webp`);
+    return file.startsWith(`${base}${path.sep}`) ? file : null;
+  }
+
+  removeImageFile(deviceId, imageId) {
+    const file = this.imagePath(deviceId, imageId);
+    if (!file) return;
+    void fsp.rm(file, { force: true }).catch(() => {});
+  }
+
+  trimImages(deviceId, device) {
+    if (!this.imagesEnabled) {
+      for (const image of Array.isArray(device.images) ? device.images : []) {
+        this.removeImageFile(deviceId, image?.id);
+      }
+      device.images = [];
+      return;
+    }
+    const cutoff = Date.now() - this.imageRetentionDays * DAY_MS;
+    const kept = [];
+    for (const image of Array.isArray(device.images) ? device.images : []) {
+      const at = Date.parse(image?.at || '');
+      if (!Number.isFinite(at) || at < cutoff) {
+        this.removeImageFile(deviceId, image?.id);
+        continue;
+      }
+      kept.push(image);
+    }
+    kept.sort((left, right) => String(left.at).localeCompare(String(right.at)));
+    while (kept.length > this.imageLimit) {
+      const removed = kept.shift();
+      this.removeImageFile(deviceId, removed?.id);
+    }
+    device.images = kept;
+  }
+
+  async storeImage(deviceId, buffer, outcome = {}) {
+    if (!this.imagesEnabled || !Buffer.isBuffer(buffer) || !buffer.length) return null;
+    const device = this.ensureDevice(deviceId);
+    const at = new Date().toISOString();
+    const id = `${Date.now()}-${randomBytes(6).toString('hex')}`;
+    const dir = path.join(this.imageDir, deviceId);
+    try {
+      await fsp.mkdir(dir, { recursive: true, mode: 0o700 });
+      await fsp.writeFile(path.join(dir, `${id}.webp`), buffer, { mode: 0o600 });
+    } catch (error) {
+      console.warn('[usage] 保存识别缩略图失败：', error?.message || error);
+      return null;
+    }
+
+    const image = { id, at, success: Boolean(outcome.success) };
+    const userId = typeof outcome.userId === 'string' ? outcome.userId.slice(0, 80) : '';
+    if (userId) image.userId = userId;
+    device.images.push(image);
+    this.trimImages(deviceId, device);
+    await this.save();
+    return image;
+  }
+
+  /**
+   * 按用户汇总识别照片。新照片记录拍摄时的 userId；旧照片没有 userId 时，
+   * 回退到设备当前所属用户，保证升级前的图片也能正确归到用户下。
+   */
+  listUserImages(userId, deviceIds = []) {
+    if (!this.imagesEnabled || !userId) return [];
+    const deviceSet = new Set(Array.isArray(deviceIds) ? deviceIds : []);
+    const images = [];
+    for (const [deviceId, device] of Object.entries(this.data.devices)) {
+      const ownedByDevice = deviceSet.has(deviceId);
+      for (const image of Array.isArray(device.images) ? device.images : []) {
+        const imageUserId = image?.userId || (ownedByDevice ? userId : '');
+        if (imageUserId !== userId) continue;
+        images.push({
+          deviceId,
+          id: image.id,
+          at: image.at,
+          success: Boolean(image.success),
+        });
+      }
+    }
+    images.sort((left, right) => String(right.at).localeCompare(String(left.at)));
+    return images;
+  }
+
+  countUserImages(userId, deviceIds = []) {
+    if (!this.imagesEnabled || !userId) return 0;
+    const deviceSet = new Set(Array.isArray(deviceIds) ? deviceIds : []);
+    let count = 0;
+    for (const [deviceId, device] of Object.entries(this.data.devices)) {
+      const ownedByDevice = deviceSet.has(deviceId);
+      for (const image of Array.isArray(device.images) ? device.images : []) {
+        if ((image?.userId || (ownedByDevice ? userId : '')) === userId) count += 1;
+      }
+    }
+    return count;
+  }
+
   listDevices() {
     const day = quotaDateKey();
     const month = day.slice(0, 7);
@@ -150,12 +275,22 @@ export class UsageStore {
       .map(([id, device]) => {
         const daily = device.daily?.[day] || emptyCounts();
         const monthly = device.monthly?.[month] || emptyCounts();
+        const images = this.imagesEnabled && Array.isArray(device.images)
+          ? [...device.images]
+              .sort((left, right) => String(right.at).localeCompare(String(left.at)))
+              .slice(0, 6)
+          : [];
         return {
           id,
           platform: device.platform || 'unknown',
           appVersion: device.appVersion || '',
+          manufacturer: device.manufacturer || '',
+          model: device.model || '',
+          osVersion: device.osVersion || '',
           firstSeenAt: device.firstSeenAt || '',
           lastSeenAt: device.lastSeenAt || '',
+          images,
+          imageCount: this.imagesEnabled ? (device.images || []).length : 0,
           daily: {
             total: daily.total || 0,
             success: daily.success || 0,
@@ -241,6 +376,9 @@ export class UsageStore {
 
     for (const [deviceId, device] of Object.entries(this.data.devices)) {
       if (device.lastSeenAt && device.lastSeenAt < deviceCutoff) {
+        for (const image of Array.isArray(device.images) ? device.images : []) {
+          this.removeImageFile(deviceId, image?.id);
+        }
         delete this.data.devices[deviceId];
         continue;
       }
@@ -250,6 +388,7 @@ export class UsageStore {
       for (const month of Object.keys(device.monthly || {})) {
         if (month < monthlyCutoff) delete device.monthly[month];
       }
+      this.trimImages(deviceId, device);
     }
 
     for (const day of Object.keys(this.data.ips || {})) {

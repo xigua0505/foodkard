@@ -51,6 +51,31 @@ TRUST_PROXY=0
 
 此时可通过 `http://服务器IP:18787` 访问 API。手机端正式使用仍需要 HTTPS。
 
+## 镜像发布与更新
+
+服务端镜像统一使用：
+
+```bash
+xswitch.tencentcloudcr.com/agora/foodkard:1.2.0
+```
+
+构建并推送：
+
+```bash
+docker build -f deploy/Dockerfile -t xswitch.tencentcloudcr.com/agora/foodkard:1.2.0 .
+docker push xswitch.tencentcloudcr.com/agora/foodkard:1.2.0
+```
+
+服务器更新时先拉取再启动，不要在服务器上重新构建：
+
+```bash
+cd deploy
+docker compose pull
+docker compose up -d --no-build
+```
+
+`docker-compose.yml` 已设置 `pull_policy: always`，直接 `docker compose up -d` 也会先拉取同 tag 的最新镜像。
+
 ## 环境变量
 
 | 变量 | 说明 |
@@ -63,6 +88,9 @@ TRUST_PROXY=0
 | `FREE_DAILY_LIMIT` | 每台设备每日成功识别额度，默认 15 |
 | `FREE_MONTHLY_LIMIT` | 每台设备每月成功识别额度，默认 200 |
 | `IP_DAILY_LIMIT` | 每个 IP 每日保护额度，默认 60 |
+| `USAGE_KEEP_IMAGES` | 是否留存识别缩略图，默认 `0` 关闭；设为 `1` 开启 |
+| `USAGE_IMAGE_DAYS` | 缩略图保留天数，默认 7（范围 1–30） |
+| `USAGE_IMAGE_LIMIT` | 每台设备最多保留的缩略图数量，默认 12（范围 1–40） |
 | `BIND_ADDR` | 监听地址，默认 `127.0.0.1`；局域网直连设为 `0.0.0.0` |
 | `TRUST_PROXY` | 放在反向代理后设为 1；直接暴露 18787 端口时设为 0 |
 | `DATA_DIR` | Docker 内固定为 `/app/.data`，由 compose 注入 |
@@ -128,8 +156,8 @@ https://foodkard.example.com/
 输入 `ADMIN_TOKEN` 后可以：
 
 - 查看所有用户和同步码
-- 查看单个用户的个人资料、饮食记录和体重记录
-- 查看匿名设备用量和剩余额度
+- 按用户展开查看全部饮食记录、体重记录和识别照片
+- 查看 AI 用量和剩余额度
 - 查看、修改或清除视觉模型配置
 
 服务端不提供消费者 Web 前端，`/` 就是管理页；手机 App 是唯一用户界面。
@@ -216,11 +244,17 @@ PUT  /api/sync              保存并合并服务端数据
 - 个人资料（姓名、性别、年龄、身高、体重目标）
 - 饮食记录
 - 体重记录
-- 匿名用户 ID、同步码、设备信息
+- 匿名用户 ID、同步码、设备信息（手机厂商 / 型号、系统版本、App 版本）
 
 服务端管理员可以查看所有用户数据。请只在可信的服务端部署，并在正式分发前向用户说明数据存储方式和隐私政策。
 
-服务端仍然只记录 AI 使用的匿名次数、耗时和成功率；不保存食物照片和用户备注。
+服务端默认只记录 AI 使用的次数、耗时和成功率，不保存食物照片和用户备注。只有在 `deploy/.env` 中显式设置 `USAGE_KEEP_IMAGES=1` 后，才会额外保存识别照片的小尺寸缩略图：
+
+- 仅管理员可访问，原图不会保存
+- 默认保留 7 天（`USAGE_IMAGE_DAYS`），每台设备最多 12 张（`USAGE_IMAGE_LIMIT`）
+- 管理页按用户展开后，会在“全部照片”中汇总显示该用户的识别缩略图
+
+启用照片留存会改变 App 对用户的隐私承诺。正式分发前必须同步更新 App 内提示和隐私政策，并取得用户同意；未完成这些步骤时请保持 `USAGE_KEEP_IMAGES=0`。
 
 ## 备份与恢复
 
