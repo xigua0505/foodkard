@@ -113,6 +113,30 @@ AI 设置路径：**我的 → AI 拍照识别**。
 
 注意：仅靠 Linux 无法生成可在 iPhone 上安装的签名 IPA。
 
+### GitHub Actions 未签名包
+
+仓库内置了 `.github/workflows/ios-unsigned.yml`，在 GitHub 的 macOS Runner 上构建未签名 IPA：
+
+- 手动触发 workflow，或推送 `ios-*` 标签
+- 构建完成后会创建预发布 Release，并上传 `haohaochifan-<版本>-unsigned.ipa`
+- 未签名 IPA 不能直接安装，需要在 Windows / macOS 上用 Sideloadly 或 AltStore 用自己的 Apple ID 签名
+
+也可以在 Mac 上本地执行同样的流程：
+
+```bash
+npm ci
+VITE_API_BASE_URL=https://49.232.24.194 npm run build
+npx cap sync ios
+cd ios/App && pod install && cd ../..
+xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+  -sdk iphoneos -destination 'generic/platform=iOS' \
+  -archivePath /tmp/App.xcarchive archive \
+  CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+mkdir -p /tmp/Payload
+cp -R /tmp/App.xcarchive/Products/Applications/App.app /tmp/Payload/App.app
+cd /tmp && zip -qry haohaochifan-unsigned.ipa Payload
+```
+
 ## 版本发布时需要同步修改
 
 - `package.json` 的 `version`
