@@ -124,6 +124,20 @@ export function goalProgress(
   return clamp(((current - start) / total) * 100, 0, 100);
 }
 
+/** 根据当前体重和目标类型生成一个合理的默认目标体重。 */
+export function defaultTargetWeight(goal: GoalType, baseWeight: number): number {
+  const base = Number.isFinite(baseWeight) && baseWeight > 0 ? baseWeight : 60;
+  const raw =
+    goal === 'gain'
+      ? base + 3
+      : goal === 'lose'
+        ? base - 5
+        : goal === 'recomp'
+          ? base - 2
+          : base;
+  return Math.min(300, Math.max(25, round1(raw)));
+}
+
 export function sumEntries(entries: Entry[]): Macro {
   return entries.reduce(
     (sum, entry) => ({

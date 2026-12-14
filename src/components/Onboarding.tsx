@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Dumbbell, Leaf, Sparkles, X } from 'lucide-react';
 import type { ActivityKey, GoalType, Profile, Sex } from '../types';
 import { useApp } from '../store/AppContext';
-import { ACTIVITY_META, GOAL_META, calcPlan } from '../lib/nutrition';
+import { ACTIVITY_META, GOAL_META, calcPlan, defaultTargetWeight } from '../lib/nutrition';
 import { formatMonthDay, todayISO } from '../lib/date';
 import { DEFAULT_PROFILE } from '../lib/storage';
 import { useToast } from './Toast';
@@ -39,7 +39,11 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
     age: String(initial.age),
     heightCm: String(initial.heightCm),
     weight: String(mode === 'edit' ? currentWeight : initial.startWeightKg),
-    targetWeight: String(initial.targetWeightKg),
+    targetWeight: String(
+      mode === 'edit'
+        ? initial.targetWeightKg
+        : defaultTargetWeight(initial.goal, initial.startWeightKg),
+    ),
     activity: initial.activity,
     goal: initial.goal,
     pace:
@@ -49,6 +53,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
           ? '0.5'
           : '0',
   });
+  const [targetCustomized, setTargetCustomized] = useState(mode === 'edit');
 
   const planWeight = mode === 'edit' ? currentWeight : Number(form.weight) || 60;
   const previewProfile = useMemo<Profile>(
@@ -58,7 +63,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       age: Number(form.age) || 28,
       heightCm: Number(form.heightCm) || 165,
       startWeightKg: planWeight,
-      targetWeightKg: Number(form.targetWeight) || 55,
+      targetWeightKg: Number(form.targetWeight) || defaultTargetWeight(form.goal, planWeight),
       activity: form.activity,
       goal: form.goal,
       weeklyPaceKg:
@@ -75,13 +80,27 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
     setError('');
   }
 
+  function updateWeight(value: string) {
+    setForm((previous) => {
+      const next = { ...previous, weight: value };
+      if (!targetCustomized) {
+        const base = Number(value) || DEFAULT_PROFILE.startWeightKg;
+        next.targetWeight = String(defaultTargetWeight(previous.goal, base));
+      }
+      return next;
+    });
+    setError('');
+  }
+
+  function updateTarget(value: string) {
+    setTargetCustomized(true);
+    update('targetWeight', value);
+  }
+
   function changeGoal(goal: GoalType) {
     const base = Number(form.weight) || 60;
-    let target = Number(form.targetWeight) || base;
-    if (goal === 'lose') target = Math.max(30, Math.round((base - 5) * 10) / 10);
-    if (goal === 'recomp') target = Math.max(25, Math.round((base - 2) * 10) / 10);
-    if (goal === 'gain') target = Math.min(300, Math.round((base + 3) * 10) / 10);
-    if (goal === 'maintain') target = base;
+    const target = defaultTargetWeight(goal, base);
+    setTargetCustomized(false);
     setForm((previous) => ({
       ...previous,
       goal,
@@ -139,10 +158,14 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
   }
 
   function skip() {
+    const startWeight = Number(form.weight) || DEFAULT_PROFILE.startWeightKg;
+    const targetWeight =
+      Number(form.targetWeight) || defaultTargetWeight(form.goal, startWeight);
     const profile: Profile = {
       ...DEFAULT_PROFILE,
-      startWeightKg: Number(form.weight) || DEFAULT_PROFILE.startWeightKg,
-      targetWeightKg: Number(form.targetWeight) || DEFAULT_PROFILE.targetWeightKg,
+      startWeightKg: startWeight,
+      targetWeightKg: targetWeight,
+      goal: form.goal,
       createdAt: todayISO(),
     };
     onComplete(profile);
@@ -275,7 +298,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                         inputMode="decimal"
                         step="0.1"
                         value={form.weight}
-                        onChange={(event) => update('weight', event.target.value)}
+                        onChange={(event) => updateWeight(event.target.value)}
                         min={25}
                         max={300}
                       />
@@ -356,7 +379,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                       inputMode="decimal"
                       step="0.1"
                       value={form.targetWeight}
-                      onChange={(event) => update('targetWeight', event.target.value)}
+                      onChange={(event) => updateTarget(event.target.value)}
                       min={25}
                       max={300}
                     />
