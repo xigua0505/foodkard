@@ -48,7 +48,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', TRUST_PROXY ? 1 : false);
 app.use(express.json({ limit: '12mb' }));
 
-const FOOD_PROMPT = `你是「食刻」App 的专业食物营养识别引擎。请分析用户上传的食物照片，识别其中所有可食用项目和饮品。
+const FOOD_PROMPT = `你是「好好吃饭」App 的专业食物营养识别引擎。请分析用户上传的食物照片，识别其中所有可食用项目和饮品。
 
 规则：
 1. 以中国常见食物的营养数据为基准，估算照片中每种食物可食部分的重量（克）。
@@ -302,7 +302,7 @@ async function callChatCompletion(config, messages, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${config.apiKey}`,
-    'User-Agent': 'FoodKard/1.4.0 (Server)',
+    'User-Agent': 'HaoHaoChiFan/1.4.2 (Server)',
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = AI_SESSION_ID;
@@ -598,7 +598,7 @@ function validateAppData(input) {
 // ── 路由 ─────────────────────────────────────────────────
 
 app.get('/health', (_req, res) => {
-  res.json({ ok: true, app: 'foodkard', mode: 'managed-ai', time: new Date().toISOString() });
+  res.json({ ok: true, app: 'haohaochifan', mode: 'managed-ai', time: new Date().toISOString() });
 });
 
 app.get('/', (_req, res) => {
@@ -959,7 +959,7 @@ app.use((error, _req, res, _next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`\n  🥗 食刻 FoodKard · 托管 AI API  http://localhost:${PORT}`);
+  console.log(`\n  🥗 好好吃饭 · 托管 AI API  http://localhost:${PORT}`);
   console.log('  API-only：不提供 Web 前端');
   console.log(`  数据目录：${DATA_DIR}（用户数据 users.json）`);
   console.log(

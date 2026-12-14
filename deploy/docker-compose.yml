@@ -2,7 +2,7 @@ name: foodkard
 
 services:
   foodkard:
-    image: xswitch.tencentcloudcr.com/agora/foodkard:1.4.0
+    image: xswitch.tencentcloudcr.com/agora/foodkard:1.4.2
     pull_policy: always
     build:
       context: ..

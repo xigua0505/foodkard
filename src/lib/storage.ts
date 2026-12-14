@@ -60,13 +60,13 @@ export function saveData(data: AppData): void {
 
 export function exportData(data: AppData): void {
   const blob = new Blob(
-    [JSON.stringify({ app: 'foodkard', exportedAt: new Date().toISOString(), ...data }, null, 2)],
+    [JSON.stringify({ app: 'haohaochifan', exportedAt: new Date().toISOString(), ...data }, null, 2)],
     { type: 'application/json' },
   );
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `foodkard-${todayISO()}.json`;
+  link.download = `haohaochifan-${todayISO()}.json`;
   document.body.appendChild(link);
   link.click();
   link.remove();

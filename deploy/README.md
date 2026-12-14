@@ -1,9 +1,9 @@
-# 食刻服务端 Docker 部署
+# 好好吃饭服务端 Docker 部署
 
 API-only 服务端：**不提供 Web 前端**。Android / iOS App 通过 HTTPS 调用 API，用户的饮食、体重和方案全部保存在服务端，并支持多设备同步。
 
 ```
-Android / iOS App ──HTTPS──▶ 食刻 API
+Android / iOS App ──HTTPS──▶ 好好吃饭 API
                               ├── 服务端调用视觉大模型
                               └── users.json（个人资料 / 饮食 / 体重）
 ```
@@ -56,14 +56,14 @@ TRUST_PROXY=0
 服务端镜像统一使用：
 
 ```bash
-xswitch.tencentcloudcr.com/agora/foodkard:1.4.0
+xswitch.tencentcloudcr.com/agora/foodkard:1.4.2
 ```
 
 构建并推送：
 
 ```bash
-docker build -f deploy/Dockerfile -t xswitch.tencentcloudcr.com/agora/foodkard:1.4.0 .
-docker push xswitch.tencentcloudcr.com/agora/foodkard:1.4.0
+docker build -f deploy/Dockerfile -t xswitch.tencentcloudcr.com/agora/foodkard:1.4.2 .
+docker push xswitch.tencentcloudcr.com/agora/foodkard:1.4.2
 ```
 
 服务器更新时先拉取再启动，不要在服务器上重新构建：

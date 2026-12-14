@@ -1,9 +1,9 @@
 {
   "name": "foodkard-server",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.4.2",
   "type": "module",
-  "description": "FoodKard managed AI API server",
+  "description": "好好吃饭 managed AI API server",
   "engines": {
     "node": ">=18"
   },
