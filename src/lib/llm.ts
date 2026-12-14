@@ -109,6 +109,7 @@ export function emptyLlmConfig(): LlmConfigInfo {
     managedModel: '',
     managedMessage: '无法读取 AI 配置',
     managedImageRetentionDays: 0,
+    managedImageRetentionPermanent: false,
     quota: null,
     byokConfigured: false,
     byokBaseUrl: 'https://api.openai.com/v1',
@@ -190,6 +191,7 @@ export async function getLlmConfig(force = false): Promise<LlmConfigInfo> {
     managedModel: managed.model,
     managedMessage: managed.message,
     managedImageRetentionDays: managed.imageRetentionDays,
+    managedImageRetentionPermanent: managed.imageRetentionPermanent,
     quota: managed.quota,
     byokConfigured: byokInfo.configured,
     byokBaseUrl: byokInfo.baseUrl,
@@ -317,7 +319,7 @@ async function callNativeCompletion(
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = aiSessionId();
-    headers['User-Agent'] = `HaoHaoChiFan/1.4.2 (${Capacitor.getPlatform() === 'ios' ? 'iOS' : 'Android'})`;
+    headers['User-Agent'] = `HaoHaoChiFan/1.4.3 (${Capacitor.getPlatform() === 'ios' ? 'iOS' : 'Android'})`;
   }
 
   let response;

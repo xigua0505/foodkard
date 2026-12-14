@@ -41,7 +41,7 @@ function addCounts(target, outcome) {
  * 不保存食物名称或任何账号信息。
  *
  * 如果显式配置 imageDir，会额外保存识别照片的小尺寸缩略图，用于管理员
- * 排查异常调用。缩略图默认保留 7 天，不限制数量，仅管理员可读。
+ * 排查异常调用。缩略图默认永久保留，不限制数量，仅管理员可读。
  * 多实例部署时应替换为 Postgres/Redis + 对象存储。
  */
 export class UsageStore {
@@ -51,7 +51,7 @@ export class UsageStore {
     monthlyLimit,
     ipDailyLimit,
     imageDir = '',
-    imageRetentionDays = 7,
+    imageRetentionDays = 0,
   }) {
     this.filePath = filePath;
     this.dailyLimit = dailyLimit;
@@ -59,7 +59,11 @@ export class UsageStore {
     this.ipDailyLimit = ipDailyLimit;
     this.imageDir = imageDir ? path.resolve(imageDir) : '';
     this.imagesEnabled = Boolean(this.imageDir);
-    this.imageRetentionDays = Math.min(30, Math.max(1, Math.round(Number(imageRetentionDays) || 7)));
+    // 0 表示永久保留；正数表示保留天数。
+    const retention = Number(imageRetentionDays);
+    this.imageRetentionDays = Number.isFinite(retention) && retention > 0
+      ? Math.min(30, Math.max(1, Math.round(retention)))
+      : 0;
     this.data = emptyData();
     this.writeChain = Promise.resolve();
   }
@@ -185,11 +189,11 @@ export class UsageStore {
       device.images = [];
       return;
     }
-    const cutoff = Date.now() - this.imageRetentionDays * DAY_MS;
+    const cutoff = this.imageRetentionDays > 0 ? Date.now() - this.imageRetentionDays * DAY_MS : 0;
     const kept = [];
     for (const image of Array.isArray(device.images) ? device.images : []) {
       const at = Date.parse(image?.at || '');
-      if (!Number.isFinite(at) || at < cutoff) {
+      if (this.imageRetentionDays > 0 && (!Number.isFinite(at) || at < cutoff)) {
         this.removeImageFile(deviceId, image?.id);
         continue;
       }

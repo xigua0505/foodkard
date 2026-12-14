@@ -56,14 +56,14 @@ TRUST_PROXY=0
 服务端镜像统一使用：
 
 ```bash
-xswitch.tencentcloudcr.com/agora/foodkard:1.4.2
+xswitch.tencentcloudcr.com/agora/foodkard:1.4.3
 ```
 
 构建并推送：
 
 ```bash
-docker build -f deploy/Dockerfile -t xswitch.tencentcloudcr.com/agora/foodkard:1.4.2 .
-docker push xswitch.tencentcloudcr.com/agora/foodkard:1.4.2
+docker build -f deploy/Dockerfile -t xswitch.tencentcloudcr.com/agora/foodkard:1.4.3 .
+docker push xswitch.tencentcloudcr.com/agora/foodkard:1.4.3
 ```
 
 服务器更新时先拉取再启动，不要在服务器上重新构建：
@@ -85,11 +85,11 @@ docker compose up -d --no-build
 | `LLM_API_KEY` | 模型 API Key，只保存在服务端 |
 | `ADMIN_TOKEN` | 管理接口令牌，生产必须设置 |
 | `DEVICE_TOKEN_SECRET` | 用户令牌签名密钥，留空会自动生成到 `data/device-secret` |
-| `FREE_DAILY_LIMIT` | 每台设备每日成功识别额度，默认 15 |
-| `FREE_MONTHLY_LIMIT` | 每台设备每月成功识别额度，默认 200 |
-| `IP_DAILY_LIMIT` | 每个 IP 每日保护额度，默认 60 |
+| `FREE_DAILY_LIMIT` | 每台设备每日成功识别额度，默认 100 |
+| `FREE_MONTHLY_LIMIT` | 每台设备每月成功识别额度，默认 2000 |
+| `IP_DAILY_LIMIT` | 每个 IP 每日保护额度，默认 300 |
 | `USAGE_KEEP_IMAGES` | 是否留存识别缩略图，默认 `0` 关闭；设为 `1` 开启 |
-| `USAGE_IMAGE_DAYS` | 缩略图保留天数，默认 7（范围 1–30） |
+| `USAGE_IMAGE_DAYS` | 缩略图保留天数，默认 `0`（永久保留）；正数表示保留 1–30 天 |
 | `BIND_ADDR` | 监听地址，默认 `127.0.0.1`；局域网直连设为 `0.0.0.0` |
 | `TRUST_PROXY` | 放在反向代理后设为 1；直接暴露 18787 端口时设为 0 |
 | `DATA_DIR` | Docker 内固定为 `/app/.data`，由 compose 注入 |
@@ -250,8 +250,8 @@ PUT  /api/sync              保存并合并服务端数据
 服务端默认只记录 AI 使用的次数、耗时和成功率，不保存食物照片和用户备注。只有在 `deploy/.env` 中显式设置 `USAGE_KEEP_IMAGES=1` 后，才会额外保存识别照片的小尺寸缩略图：
 
 - 仅管理员可访问，原图不会保存
-- 默认保留 7 天（`USAGE_IMAGE_DAYS`），不限制数量
-- 管理页按用户展开后，会在“全部照片”中汇总显示该用户的识别缩略图
+- 默认永久保留（`USAGE_IMAGE_DAYS=0`），不限制数量
+- 管理页按用户展开后，会在“全部照片”中汇总显示该用户所有设备的识别缩略图
 
 启用照片留存会改变 App 对用户的隐私承诺。正式分发前必须同步更新 App 内提示和隐私政策，并取得用户同意；未完成这些步骤时请保持 `USAGE_KEEP_IMAGES=0`。
 

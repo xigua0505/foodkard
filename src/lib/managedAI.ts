@@ -3,7 +3,7 @@ import { Device } from '@capacitor/device';
 import { Preferences } from '@capacitor/preferences';
 import type { AiMode, AiQuota, AiResult, AppData } from '../types';
 
-export const APP_VERSION = '1.4.2';
+export const APP_VERSION = '1.4.3';
 
 const MODE_KEY = 'foodkard.ai.mode.v2';
 const SERVER_KEY = 'foodkard.ai.server.v2';
@@ -91,6 +91,7 @@ export interface ManagedStatus {
   quota: AiQuota | null;
   serverUrl: string;
   imageRetentionDays: number;
+  imageRetentionPermanent: boolean;
 }
 
 let managedStatusCache: { at: number; value: ManagedStatus } | null = null;
@@ -487,6 +488,7 @@ export async function getManagedStatus(force = false): Promise<ManagedStatus> {
       quota: null,
       serverUrl,
       imageRetentionDays: 0,
+      imageRetentionPermanent: false,
     };
     managedStatusCache = { at: Date.now(), value };
     return value;
@@ -499,6 +501,7 @@ export async function getManagedStatus(force = false): Promise<ManagedStatus> {
       model: string;
       quota: AiQuota;
       imageRetentionDays?: number;
+      imageRetentionPermanent?: boolean;
     }>('/api/ai/status');
     const value = {
       available: true,
@@ -511,6 +514,7 @@ export async function getManagedStatus(force = false): Promise<ManagedStatus> {
         Number.isFinite(Number(status.imageRetentionDays)) && Number(status.imageRetentionDays) > 0
           ? Math.round(Number(status.imageRetentionDays))
           : 0,
+      imageRetentionPermanent: Boolean(status.imageRetentionPermanent),
     };
     managedStatusCache = { at: Date.now(), value };
     return value;
@@ -523,6 +527,7 @@ export async function getManagedStatus(force = false): Promise<ManagedStatus> {
       quota: null,
       serverUrl,
       imageRetentionDays: 0,
+      imageRetentionPermanent: false,
     };
     managedStatusCache = { at: Date.now(), value };
     return value;

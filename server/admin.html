@@ -651,7 +651,7 @@
         <div class="data-section">
           <h3>全部照片 · ${photos.length} 张</h3>
           ${photoHtml}
-          ${payload.imagesEnabled ? `<p class="hint">识别缩略图保留 ${number(payload.imageRetentionDays)} 天，按该用户的所有设备汇总。</p>` : ""}
+          ${payload.imagesEnabled ? `<p class="hint">${payload.imageRetentionPermanent ? "识别缩略图永久保留" : `识别缩略图保留 ${number(payload.imageRetentionDays)} 天`}，按该用户的所有设备汇总。</p>` : ""}
         </div>
         <div class="data-section">
           <h3>体重记录 · ${weights.length} 条</h3>
@@ -680,7 +680,7 @@
       el.statUsers.textContent = number(users.length);
       el.statUsersSub.textContent = `同步码用户 · 饮食 ${number(totalEntries)} 条 · 照片 ${number(totalPhotos)} 张`;
       el.userSummary.textContent = users.length
-        ? `${users.length} 个用户 · 点击「展开记录」查看全部饮食和照片${payload.imagesEnabled ? `（照片保留 ${number(payload.imageRetentionDays)} 天）` : " · 服务端未开启照片留存"}`
+        ? `${users.length} 个用户 · 点击「展开记录」查看全部饮食和照片${payload.imagesEnabled ? (payload.imageRetentionPermanent ? "（照片永久保留）" : `（照片保留 ${number(payload.imageRetentionDays)} 天）`) : " · 服务端未开启照片留存"}`
         : "还没有用户同步数据";
       if (!users.length) {
         el.userCards.innerHTML = '<div class="empty">还没有用户。手机 App 首次同步后会出现在这里。</div>';

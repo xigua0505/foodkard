@@ -21,11 +21,12 @@ const DEVICE_SECRET_PATH = path.join(DATA_DIR, 'device-secret');
 
 const PORT = Number(process.env.PORT || 18787);
 const ADMIN_TOKEN = String(process.env.ADMIN_TOKEN || '').trim();
-const FREE_DAILY_LIMIT = intEnv('FREE_DAILY_LIMIT', 15);
-const FREE_MONTHLY_LIMIT = intEnv('FREE_MONTHLY_LIMIT', 200);
-const IP_DAILY_LIMIT = intEnv('IP_DAILY_LIMIT', 60);
+const FREE_DAILY_LIMIT = intEnv('FREE_DAILY_LIMIT', 100);
+const FREE_MONTHLY_LIMIT = intEnv('FREE_MONTHLY_LIMIT', 2000);
+const IP_DAILY_LIMIT = intEnv('IP_DAILY_LIMIT', 300);
 const USAGE_KEEP_IMAGES = /^(1|true|yes)$/i.test(String(process.env.USAGE_KEEP_IMAGES || ''));
-const USAGE_IMAGE_DAYS = intEnv('USAGE_IMAGE_DAYS', 7);
+// 0 表示永久保留；正数表示保留天数。
+const USAGE_IMAGE_DAYS = intEnv('USAGE_IMAGE_DAYS', 0);
 const USAGE_IMAGE_DIR = path.join(DATA_DIR, 'usage-images');
 const TRUST_PROXY = /^(1|true|yes)$/i.test(String(process.env.TRUST_PROXY || ''));
 
@@ -88,6 +89,13 @@ const AI_SESSION_ID = randomUUID();
 function intEnv(name, fallback) {
   const value = Number(process.env[name]);
   return Number.isFinite(value) && value > 0 ? Math.round(value) : fallback;
+}
+
+function imageRetentionInfo() {
+  return {
+    imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
+    imageRetentionPermanent: usage.imagesEnabled && usage.imageRetentionDays === 0,
+  };
 }
 
 async function loadDeviceSecret() {
@@ -302,7 +310,7 @@ async function callChatCompletion(config, messages, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${config.apiKey}`,
-    'User-Agent': 'HaoHaoChiFan/1.4.2 (Server)',
+    'User-Agent': 'HaoHaoChiFan/1.4.3 (Server)',
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = AI_SESSION_ID;
@@ -660,7 +668,7 @@ app.get(
       model: config?.model || '',
       source: config?.source || 'none',
       quota: usage.getQuota(req.deviceId, hashIp(clientIp(req))),
-      imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
+      ...imageRetentionInfo(),
       serverTime: new Date().toISOString(),
     });
   }),
@@ -821,7 +829,7 @@ app.get('/users', requireAdmin, (_req, res) => {
   res.json({
     users: userList,
     imagesEnabled: usage.imagesEnabled,
-    imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
+    ...imageRetentionInfo(),
     limits: {
       daily: FREE_DAILY_LIMIT,
       monthly: FREE_MONTHLY_LIMIT,
@@ -842,7 +850,7 @@ app.get(
       devices: Array.isArray(user?.devices) ? [...user.devices] : [],
       photos: usage.listUserImages(req.params.userId, user?.devices || []),
       imagesEnabled: usage.imagesEnabled,
-      imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
+      ...imageRetentionInfo(),
     });
   }),
 );
@@ -894,7 +902,7 @@ app.get('/usage', requireAdmin, (_req, res) => {
     ...usage.stats(),
     devices,
     imagesEnabled: usage.imagesEnabled,
-    imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
+    ...imageRetentionInfo(),
     limits: {
       daily: FREE_DAILY_LIMIT,
       monthly: FREE_MONTHLY_LIMIT,
