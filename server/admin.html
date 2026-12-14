@@ -32,7 +32,7 @@
         radial-gradient(circle at 92% 8%, rgba(219, 232, 204, .55), transparent 30%),
         var(--bg);
     }
-    .shell { width: min(1280px, 100%); margin: 0 auto; padding: 26px 22px 44px; }
+    .shell { width: min(1180px, 100%); margin: 0 auto; padding: 26px 22px 44px; }
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
     .brand { display: flex; align-items: center; gap: 13px; }
     .logo { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(145deg, #397f5b, #245f43); color: #fff; font-size: 22px; font-weight: 800; box-shadow: 0 10px 24px rgba(36,95,67,.22); }
@@ -50,12 +50,12 @@
     .hidden { display: none !important; }
     .field { display: grid; gap: 7px; margin-bottom: 14px; }
     .field span { color: var(--muted); font-size: 12px; font-weight: 600; }
-    input, select {
+    input {
       width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfa;
       padding: 11px 13px; font: inherit; font-size: 14px; color: var(--ink); outline: none;
       transition: border-color .15s, box-shadow .15s, background .15s;
     }
-    input:focus, select:focus { border-color: #8bb99b; background: #fff; box-shadow: 0 0 0 4px rgba(70,160,111,.09); }
+    input:focus { border-color: #8bb99b; background: #fff; box-shadow: 0 0 0 4px rgba(70,160,111,.09); }
     button { font: inherit; border: 0; border-radius: 11px; padding: 10px 15px; cursor: pointer; background: #eef4ec; color: #2d5c43; font-size: 13px; font-weight: 600; transition: transform .12s, background .15s, opacity .15s; }
     button:hover { background: #e3eee1; }
     button:active { transform: translateY(1px); }
@@ -65,14 +65,12 @@
     button.ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); }
     button.danger-ghost { background: transparent; border: 1px solid #edcfcc; color: var(--danger); }
     button.danger-ghost:hover { background: var(--danger-soft); }
-    button.tiny { padding: 7px 10px; font-size: 11px; }
     .error { min-height: 18px; color: var(--danger); font-size: 12px; margin-top: 8px; }
     .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; margin-bottom: 14px; }
     .stat { background: var(--card); border: 1px solid rgba(228,235,227,.9); border-radius: 18px; padding: 17px 18px; box-shadow: 0 10px 30px rgba(28,66,46,.05); }
     .stat > span { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
     .stat strong { display: block; font-size: 25px; letter-spacing: -.03em; margin: 8px 0 3px; }
     .stat small { color: var(--muted); font-size: 11px; }
-    .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: 14px; margin-bottom: 14px; }
     .card h2 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
     .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
     .card-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
@@ -81,12 +79,8 @@
     .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     .form-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 4px; }
     .hint { color: var(--muted); font-size: 11px; line-height: 1.7; margin: 13px 0 0; }
-    .info-list { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-    .info-list li { display: grid; grid-template-columns: 22px 1fr; gap: 9px; color: var(--muted); font-size: 12px; line-height: 1.65; }
-    .info-list b { display: block; color: var(--ink); font-size: 12px; margin-bottom: 1px; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: #86b594; margin-top: 5px; }
     .table-wrap { overflow-x: auto; margin: 0 -6px; }
-    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    table { width: 100%; border-collapse: collapse; min-width: 860px; }
     th { text-align: left; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     td { padding: 12px 10px; border-bottom: 1px solid #eef3ec; font-size: 12px; vertical-align: top; }
     tbody tr:last-child td { border-bottom: 0; }
@@ -96,64 +90,14 @@
     .num { font-variant-numeric: tabular-nums; }
     .ok { color: var(--green); font-weight: 700; }
     .bad { color: var(--danger); font-weight: 700; }
-    .muted { color: var(--muted); }
     .empty { text-align: center; color: var(--muted); padding: 30px 10px !important; font-size: 12px; }
-    .user-list { display: grid; gap: 12px; }
-    .user-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
-    .user-card.open { border-color: #cfe3d3; box-shadow: 0 12px 30px rgba(28, 66, 46, .07); }
-    .user-card-head { display: grid; grid-template-columns: minmax(220px, 1.4fr) minmax(150px, .8fr) auto auto auto; gap: 18px; align-items: center; padding: 15px 16px; }
-    .user-identity { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .user-avatar { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); font-weight: 800; font-size: 15px; flex: 0 0 auto; }
-    .user-identity h3 { margin: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .user-sync span { display: block; color: var(--muted); font-size: 10px; font-weight: 600; margin-bottom: 4px; }
-    .user-sync code { white-space: nowrap; }
-    .user-metrics { display: flex; align-items: center; gap: 17px; }
-    .user-metric { text-align: right; }
-    .user-metric span { display: block; color: var(--muted); font-size: 10px; margin-bottom: 3px; }
-    .user-metric strong { font-size: 17px; font-variant-numeric: tabular-nums; }
-    .user-last { color: var(--muted); font-size: 11px; line-height: 1.65; white-space: nowrap; }
-    .user-body { border-top: 1px solid var(--line); background: #fcfdfb; padding: 16px; }
-    .user-body .profile-grid { margin-top: 0; }
-    .photo-grid { display: flex; flex-wrap: wrap; gap: 10px; }
-    .photo-item { display: grid; gap: 5px; width: 76px; }
-    .photo-item .usage-thumb { width: 76px; height: 76px; }
-    .photo-item > span { color: var(--muted); font-size: 10px; line-height: 1.4; text-align: center; }
-    .usage-thumb { position: relative; width: 44px; height: 44px; padding: 0; border-radius: 9px; border: 1px solid var(--line); background: #eef4ec; overflow: hidden; cursor: pointer; flex: 0 0 auto; }
-    .usage-thumb:hover { background: #eef4ec; }
-    .usage-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .usage-thumb.loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #e7efe5 20%, #f7faf5 45%, #e7efe5 70%); background-size: 220% 100%; animation: shimmer 1.1s linear infinite; }
-    .usage-thumb.failed { border-color: #e3b6b1; }
-    .usage-thumb.missing::after { content: "×"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 16px; }
-    @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-    .image-viewer { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgba(15, 36, 24, .72); backdrop-filter: blur(3px); }
-    .image-viewer figure { margin: 0; width: min(760px, 100%); background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(9, 27, 17, .4); }
-    .image-viewer img { display: block; width: 100%; max-height: 72vh; object-fit: contain; background: #10251a; }
-    .image-viewer figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; color: var(--muted); font-size: 11px; line-height: 1.5; }
-    .profile-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 14px 0 18px; }
-    .profile-cell { background: #f8faf6; border: 1px solid #edf2ea; border-radius: 12px; padding: 11px 12px; }
-    .profile-cell span { color: var(--muted); font-size: 10px; }
-    .profile-cell strong { display: block; font-size: 14px; margin-top: 4px; }
-    .data-section { margin-top: 18px; }
-    .data-section h3 { margin: 0 0 8px; font-size: 14px; }
-    .data-section table { min-width: 760px; }
     footer { color: var(--muted); font-size: 11px; line-height: 1.7; text-align: center; margin-top: 18px; }
     .toast { position: fixed; right: 22px; bottom: 22px; z-index: 20; max-width: min(360px, calc(100vw - 44px)); background: #173526; color: #fff; border-radius: 13px; padding: 12px 15px; font-size: 12px; box-shadow: 0 16px 40px rgba(21,50,36,.24); animation: rise .18s ease-out; }
     .toast.error { background: #7e332e; }
     @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-    @media (max-width: 1100px) {
-      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .user-card-head { grid-template-columns: minmax(200px, 1.4fr) minmax(150px, .8fr) auto auto; }
-      .user-last { display: none; }
-    }
-    @media (max-width: 900px) {
-      .grid { grid-template-columns: 1fr; }
+    @media (max-width: 1000px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 700px) {
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .user-card-head { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
-      .user-sync { grid-column: 1; }
-      .user-metrics { grid-column: 1; justify-content: flex-start; }
-      .user-metric { text-align: left; }
-      .user-toggle { grid-column: 2; grid-row: 1; }
     }
     @media (max-width: 560px) {
       .shell { padding: 18px 13px 34px; }
@@ -162,8 +106,6 @@
       .brand h1 span { display: block; margin: 2px 0 0; }
       .gate { margin-top: 22px; padding: 22px; }
       .card { padding: 18px; border-radius: 18px; }
-      .user-card-head { padding: 13px; }
-      .user-body { padding: 13px; }
       .stats { gap: 9px; }
       .stat { padding: 14px; }
       .stat strong { font-size: 21px; }
@@ -178,7 +120,7 @@
         <div class="logo">食</div>
         <div>
           <h1>食刻 <span>服务端管理</span></h1>
-          <p>按用户汇总饮食记录、同步码与 AI 用量</p>
+          <p>AI 用量与模型配置</p>
         </div>
       </div>
       <div class="top-actions hidden" id="topActions">
@@ -190,7 +132,7 @@
 
     <section class="card gate" id="gate">
       <h2>管理登录</h2>
-      <p>输入服务端 <code>ADMIN_TOKEN</code> 查看所有用户数据和模型配置。令牌只保存在当前浏览器标签页。</p>
+      <p>输入服务端 <code>ADMIN_TOKEN</code> 查看模型配置和匿名 AI 用量。令牌只保存在当前浏览器标签页。</p>
       <label class="field">
         <span>管理令牌</span>
         <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 ADMIN_TOKEN" />
@@ -201,72 +143,62 @@
 
     <main class="hidden" id="dashboard">
       <section class="stats">
-        <article class="stat"><span>用户数</span><strong id="statUsers">—</strong><small id="statUsersSub">同步码用户</small></article>
         <article class="stat"><span>设备数</span><strong id="statDevices">—</strong><small id="statActive">今日活跃 —</small></article>
         <article class="stat"><span>今日识别</span><strong id="statToday">—</strong><small id="statTodaySub">成功 — · 失败 —</small></article>
         <article class="stat"><span>本月识别</span><strong id="statMonth">—</strong><small id="statMonthSub">成功 — · 失败 —</small></article>
         <article class="stat"><span>今日平均耗时</span><strong id="statLatency">—</strong><small>服务端调用视觉模型</small></article>
       </section>
 
-      <section class="grid" style="grid-template-columns:1fr">
-        <article class="card">
-          <div class="card-head">
-            <div><h2>模型配置</h2><p>Key 只保存在服务端，不会下发到 App。</p></div>
-          </div>
-          <div class="badge" id="configBadge">未配置</div>
-          <form id="configForm">
-            <label class="field"><span>API 地址</span><input id="cfgBaseUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1" /></label>
-            <label class="field"><span>视觉模型</span><input id="cfgModel" type="text" autocomplete="off" spellcheck="false" placeholder="qwen-vl-plus" /></label>
-            <label class="field"><span>API Key</span><input id="cfgKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="留空则沿用已保存的 Key" /></label>
-            <div class="form-actions">
-              <button type="submit" class="primary" id="saveConfigBtn">保存模型</button>
-              <button type="button" class="danger-ghost" id="clearConfigBtn">清除文件配置</button>
-            </div>
-          </form>
-          <p class="hint">配置写入 data/llm-config.json，优先级高于环境变量，保存后立即生效。</p>
-        </article>
-      </section>
-
       <section class="card" style="margin-bottom:14px">
         <div class="card-head">
-          <div><h2>用户与同步数据</h2><p id="userSummary">按最近活跃排序 · 每个用户汇总全部饮食记录</p></div>
-          <div class="form-actions" style="margin-top:0">
-            <button type="button" class="ghost" id="toggleAllUsersBtn">展开全部</button>
-            <button type="button" class="ghost" id="refreshUsersBtn">刷新</button>
-          </div>
+          <div><h2>模型配置</h2><p>Key 只保存在服务端，不会下发到 App。</p></div>
         </div>
-        <div class="user-list" id="userCards">
-          <div class="empty">连接后加载用户</div>
+        <div class="badge" id="configBadge">未配置</div>
+        <form id="configForm">
+          <label class="field"><span>API 地址</span><input id="cfgBaseUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1" /></label>
+          <label class="field"><span>视觉模型</span><input id="cfgModel" type="text" autocomplete="off" spellcheck="false" placeholder="qwen-vl-plus" /></label>
+          <label class="field"><span>API Key</span><input id="cfgKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="留空则沿用已保存的 Key" /></label>
+          <div class="form-actions">
+            <button type="submit" class="primary" id="saveConfigBtn">保存模型</button>
+            <button type="button" class="danger-ghost" id="clearConfigBtn">清除文件配置</button>
+          </div>
+        </form>
+        <p class="hint">配置写入 data/llm-config.json，优先级高于环境变量，保存后立即生效。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>匿名设备用量</h2><p>只记录随机设备 ID、平台、版本和调用次数，不保存饮食、体重或同步数据。</p></div>
+          <button type="button" class="ghost" id="refreshDevicesBtn">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>设备</th>
+                <th>平台</th>
+                <th>App</th>
+                <th>今日</th>
+                <th>本月</th>
+                <th>今日成功 / 失败</th>
+                <th>平均耗时</th>
+                <th>最后活跃</th>
+              </tr>
+            </thead>
+            <tbody id="deviceRows"><tr><td colspan="8" class="empty">连接后加载设备</td></tr></tbody>
+          </table>
         </div>
       </section>
 
-      <footer>食刻 FoodKard · 服务端管理页。用户数据只用于同步和管理，请妥善保管 ADMIN_TOKEN。</footer>
+      <footer>食刻 FoodKard · 服务端只保留匿名 AI 用量和模型配置，不保存用户饮食、体重或同步数据。</footer>
     </main>
-  </div>
-
-  <div class="image-viewer hidden" id="imageViewer">
-    <figure>
-      <img id="imageViewerImg" alt="识别缩略图" />
-      <figcaption>
-        <span id="imageViewerMeta"></span>
-        <button type="button" class="ghost tiny" id="closeImageViewer">关闭</button>
-      </figcaption>
-    </figure>
   </div>
 
   <div class="toast hidden" id="toast"></div>
 
   <script>
     const TOKEN_KEY = "foodkard.admin.token";
-    const state = {
-      token: "",
-      users: [],
-      config: null,
-      usage: null,
-      details: new Map(),
-      expanded: new Set(),
-      loading: new Set(),
-    };
+    const state = { token: "", usage: null, config: null };
     const el = {
       gate: document.getElementById("gate"),
       gateError: document.getElementById("gateError"),
@@ -276,8 +208,6 @@
       topActions: document.getElementById("topActions"),
       refreshBtn: document.getElementById("refreshBtn"),
       logoutBtn: document.getElementById("logoutBtn"),
-      statUsers: document.getElementById("statUsers"),
-      statUsersSub: document.getElementById("statUsersSub"),
       statDevices: document.getElementById("statDevices"),
       statActive: document.getElementById("statActive"),
       statToday: document.getElementById("statToday"),
@@ -292,18 +222,11 @@
       cfgKey: document.getElementById("cfgKey"),
       saveConfigBtn: document.getElementById("saveConfigBtn"),
       clearConfigBtn: document.getElementById("clearConfigBtn"),
-      userSummary: document.getElementById("userSummary"),
-      userCards: document.getElementById("userCards"),
-      refreshUsersBtn: document.getElementById("refreshUsersBtn"),
-      toggleAllUsersBtn: document.getElementById("toggleAllUsersBtn"),
-      imageViewer: document.getElementById("imageViewer"),
-      imageViewerImg: document.getElementById("imageViewerImg"),
-      imageViewerMeta: document.getElementById("imageViewerMeta"),
-      closeImageViewer: document.getElementById("closeImageViewer"),
+      deviceRows: document.getElementById("deviceRows"),
+      refreshDevicesBtn: document.getElementById("refreshDevicesBtn"),
       toast: document.getElementById("toast"),
     };
     let toastTimer = 0;
-    const usageImageUrls = new Set();
 
     function escapeHtml(value) {
       return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
@@ -324,20 +247,9 @@
       if (!ms || ms <= 0) return "—";
       return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
     }
-    function formatSyncCode(code) {
-      return String(code || "").replace(/(.{4})/g, "$1 ").trim();
-    }
-    function shortId(id) { return String(id || "").slice(0, 8); }
     function platformLabel(value) {
       return ({ android: "安卓", ios: "iOS", web: "Web" })[value] || value || "未知";
     }
-    function mealLabel(value) {
-      return ({ breakfast: "早餐", lunch: "午餐", dinner: "晚餐", snack: "加餐" })[value] || value;
-    }
-    function sexLabel(value) { return value === "male" ? "男" : "女"; }
-    function goalLabel(value) { return ({ lose: "减脂", maintain: "保持", gain: "增肌" })[value] || value; }
-    function activityLabel(value) { return ({ sedentary: "久坐", light: "轻度", moderate: "中度", active: "高强度" })[value] || value; }
-    function sourceLabel(value) { return ({ ai: "AI", db: "食物库", manual: "手动" })[value] || value; }
     function showToast(message, tone) {
       clearTimeout(toastTimer);
       el.toast.textContent = message;
@@ -372,12 +284,6 @@
     }
     function logout(showMessage = true) {
       state.token = "";
-      state.users = [];
-      state.details.clear();
-      state.expanded.clear();
-      state.loading.clear();
-      clearUsageImageUrls();
-      el.userCards.innerHTML = '<div class="empty">连接后加载用户</div>';
       sessionStorage.removeItem(TOKEN_KEY);
       el.tokenInput.value = "";
       showGate(showMessage ? "已退出管理页" : "");
@@ -389,7 +295,7 @@
       el.connectBtn.disabled = true;
       el.gateError.textContent = "";
       try {
-        await api("/users");
+        await api("/usage");
         sessionStorage.setItem(TOKEN_KEY, token);
         showDashboard();
         await loadAll();
@@ -399,54 +305,14 @@
         el.connectBtn.disabled = false;
       }
     }
-    function clearUsageImageUrls() {
-      for (const url of usageImageUrls) URL.revokeObjectURL(url);
-      usageImageUrls.clear();
-    }
-    function releaseUsageImages(container) {
-      if (!container) return;
-      for (const button of container.querySelectorAll(".usage-thumb[data-url]")) {
-        const url = button.dataset.url;
-        if (!url) continue;
-        URL.revokeObjectURL(url);
-        usageImageUrls.delete(url);
-        delete button.dataset.url;
-      }
-    }
-    async function apiBlob(path) {
-      const response = await fetch(path, { headers: { Authorization: "Bearer " + state.token } });
-      if (response.status === 401) {
-        logout(false);
-        throw new Error("管理令牌无效");
-      }
-      if (!response.ok) throw new Error(`读取图片失败（${response.status}）`);
-      return response.blob();
-    }
-    async function hydrateUsageImages(container = document) {
-      const buttons = Array.from(container.querySelectorAll(".usage-thumb[data-image]"));
-      for (const button of buttons) {
-        if (button.dataset.url) continue;
-        try {
-          const deviceId = button.getAttribute("data-device") || "";
-          const imageId = button.getAttribute("data-image") || "";
-          const blob = await apiBlob(`/usage/images/${encodeURIComponent(deviceId)}/${encodeURIComponent(imageId)}`);
-          const url = URL.createObjectURL(blob);
-          if (!button.isConnected) {
-            URL.revokeObjectURL(url);
-            continue;
-          }
-          usageImageUrls.add(url);
-          const img = document.createElement("img");
-          img.src = url;
-          img.alt = "识别缩略图";
-          button.replaceChildren(img);
-          button.classList.remove("loading");
-          button.dataset.url = url;
-        } catch (_) {
-          button.classList.remove("loading");
-          button.classList.add("missing");
-        }
-      }
+    function renderConfig(config) {
+      state.config = config;
+      el.cfgBaseUrl.value = config.baseUrl || "";
+      el.cfgModel.value = config.model || "";
+      el.cfgKey.value = "";
+      const source = config.source === "file" ? "文件配置" : config.source === "env" ? "环境变量" : "未配置";
+      el.configBadge.textContent = config.configured ? `已配置 · ${source}` : "未配置";
+      el.configBadge.classList.toggle("ready", Boolean(config.configured));
     }
     function renderUsage(usage) {
       state.usage = usage;
@@ -458,221 +324,38 @@
       el.statMonth.textContent = number(usage.recognitionsMonth);
       el.statMonthSub.textContent = `成功 ${number(usage.successMonth)} · 失败 ${number(usage.errorMonth)}`;
       el.statLatency.textContent = usage.avgLatencyMsToday ? latency(usage.avgLatencyMsToday) : "—";
-    }
-    function renderConfig(config) {
-      state.config = config;
-      el.cfgBaseUrl.value = config.baseUrl || "";
-      el.cfgModel.value = config.model || "";
-      el.cfgKey.value = "";
-      const source = config.source === "file" ? "文件配置" : config.source === "env" ? "环境变量" : "未配置";
-      el.configBadge.textContent = config.configured ? `已配置 · ${source}` : "未配置";
-      el.configBadge.classList.toggle("ready", Boolean(config.configured));
-    }
-    function userCardElement(userId) {
-      return Array.from(el.userCards.querySelectorAll("[data-user-card]"))
-        .find((card) => card.getAttribute("data-user-card") === userId) || null;
-    }
-    function userCardHtml(user) {
-      const expanded = state.expanded.has(user.userId);
-      return `
-        <article class="user-card${expanded ? " open" : ""}" data-user-card="${escapeHtml(user.userId)}">
-          <div class="user-card-head">
-            <div class="user-identity">
-              <div class="user-avatar">${escapeHtml(String(user.name || "食").slice(0, 1))}</div>
-              <div>
-                <h3>${escapeHtml(user.name || "未命名用户")}</h3>
-                <div class="sub"><code title="${escapeHtml(user.userId)}">${escapeHtml(shortId(user.userId))}…</code> · 创建 ${formatTime(user.createdAt)}</div>
-              </div>
-            </div>
-            <div class="user-sync"><span>同步码</span><code>${escapeHtml(formatSyncCode(user.syncCode))}</code></div>
-            <div class="user-metrics">
-              <div class="user-metric"><span>饮食</span><strong>${number(user.entries)}</strong></div>
-              <div class="user-metric"><span>体重</span><strong>${number(user.weights)}</strong></div>
-            </div>
-            <div class="user-last">最后活跃<br>${formatTime(user.lastSeenAt)}<div class="sub">${escapeHtml(platformLabel(user.platform))} · App ${escapeHtml(user.appVersion || "—")}</div></div>
-            <button type="button" class="tiny user-toggle" data-toggle-user="${escapeHtml(user.userId)}" aria-expanded="${expanded}">${expanded ? "收起" : "展开记录"}</button>
-          </div>
-          <div class="user-body hidden" data-user-body="${escapeHtml(user.userId)}"><div class="empty">展开后加载全部记录</div></div>
-        </article>`;
-    }
-    function updateToggleAllLabel() {
-      const allExpanded = state.users.length > 0 && state.users.every((user) => state.expanded.has(user.userId));
-      el.toggleAllUsersBtn.textContent = allExpanded ? "收起全部" : "展开全部";
-    }
-    function setUserExpanded(userId, expanded) {
-      const card = userCardElement(userId);
-      if (!card) return;
-      const button = card.querySelector("button[data-toggle-user]");
-      const body = card.querySelector("[data-user-body]");
-      if (!button || !body) return;
-      if (expanded) {
-        state.expanded.add(userId);
-        card.classList.add("open");
-        body.classList.remove("hidden");
-        button.textContent = "收起";
-        button.setAttribute("aria-expanded", "true");
-        if (state.details.has(userId)) renderUserBody(userId, state.details.get(userId));
-        else loadUserDetail(userId);
-      } else {
-        state.expanded.delete(userId);
-        card.classList.remove("open");
-        body.classList.add("hidden");
-        button.textContent = "展开记录";
-        button.setAttribute("aria-expanded", "false");
-      }
-      updateToggleAllLabel();
-    }
-    function toggleUser(userId) {
-      if (!userId) return;
-      setUserExpanded(userId, !state.expanded.has(userId));
-    }
-    function toggleAllUsers() {
-      const allExpanded = state.users.length > 0 && state.users.every((user) => state.expanded.has(user.userId));
-      for (const user of state.users) setUserExpanded(user.userId, !allExpanded);
-    }
-    async function loadUserDetail(userId) {
-      if (!userId || state.loading.has(userId)) return;
-      if (state.details.has(userId)) {
-        renderUserBody(userId, state.details.get(userId));
+      if (!devices.length) {
+        el.deviceRows.innerHTML = '<tr><td colspan="8" class="empty">还没有设备调用记录。</td></tr>';
         return;
       }
-      state.loading.add(userId);
-      const card = userCardElement(userId);
-      const body = card ? card.querySelector("[data-user-body]") : null;
-      if (body) body.innerHTML = '<div class="empty">正在加载饮食记录…</div>';
-      try {
-        const payload = await api(`/users/${encodeURIComponent(userId)}`);
-        state.details.set(userId, payload);
-        if (state.expanded.has(userId)) renderUserBody(userId, payload);
-      } catch (error) {
-        if (state.expanded.has(userId) && body && body.isConnected) {
-          body.innerHTML = `<div class="empty">${escapeHtml(error.message || "读取失败")}</div>`;
-        }
-      } finally {
-        state.loading.delete(userId);
-      }
-    }
-    function renderUserBody(userId, payload) {
-      const card = userCardElement(userId);
-      const body = card ? card.querySelector("[data-user-body]") : null;
-      if (!body) return;
-      const data = payload.data;
-      if (!data) {
-        body.innerHTML = '<div class="empty">这个用户还没有同步数据。</div>';
-        return;
-      }
-      const profile = data.profile || {};
-      const entries = Array.isArray(data.entries) ? [...data.entries] : [];
-      const weights = Array.isArray(data.weights) ? [...data.weights] : [];
-      entries.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
-      weights.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
-      const profileCells = [
-        ["昵称", profile.name || "—"],
-        ["性别 / 年龄", `${sexLabel(profile.sex)} / ${number(profile.age)} 岁`],
-        ["身高", `${number(profile.heightCm)} cm`],
-        ["起始 / 目标体重", `${number(profile.startWeightKg)} / ${number(profile.targetWeightKg)} kg`],
-        ["目标", goalLabel(profile.goal)],
-        ["活动量", activityLabel(profile.activity)],
-        ["每周节奏", `${number(profile.weeklyPaceKg)} kg`],
-        ["完成引导", data.onboarded ? "是" : "否"],
-      ];
-      body.innerHTML = `
-        <div class="profile-grid">${profileCells.map(([label, value]) => `<div class="profile-cell"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>
-        <div class="data-section">
-          <h3>全部饮食记录 · ${entries.length} 条</h3>
-          <div class="table-wrap"><table>
-            <thead><tr><th>日期</th><th>餐次</th><th>食物</th><th>份量</th><th>热量</th><th>蛋白 / 碳水 / 脂肪</th><th>来源</th></tr></thead>
-            <tbody>${entries.length ? entries.map((entry) => `
-              <tr>
-                <td>${escapeHtml(entry.date)}</td>
-                <td>${escapeHtml(mealLabel(entry.meal))}</td>
-                <td>${escapeHtml(entry.emoji || "")} ${escapeHtml(entry.name)}</td>
-                <td>${number(entry.grams)} g</td>
-                <td class="num">${number(entry.kcal)} kcal</td>
-                <td class="num">${number(entry.protein)} / ${number(entry.carbs)} / ${number(entry.fat)} g</td>
-                <td>${escapeHtml(sourceLabel(entry.source))}</td>
-              </tr>`).join("") : '<tr><td colspan="7" class="empty">没有饮食记录</td></tr>'}</tbody>
-          </table></div>
-        </div>
-        <div class="data-section">
-          <h3>体重记录 · ${weights.length} 条</h3>
-          <div class="table-wrap"><table>
-            <thead><tr><th>日期</th><th>体重</th><th>记录时间</th></tr></thead>
-            <tbody>${weights.length ? weights.map((weight) => `
-              <tr>
-                <td>${escapeHtml(weight.date)}</td>
-                <td class="num">${number(weight.kg)} kg</td>
-                <td>${formatTime(weight.createdAt ? new Date(weight.createdAt).toISOString() : "")}</td>
-              </tr>`).join("") : '<tr><td colspan="3" class="empty">没有体重记录</td></tr>'}</tbody>
-          </table></div>
-        </div>
-      `;
-    }
-    function renderUsers(payload) {
-      const users = Array.isArray(payload.users) ? payload.users : [];
-      state.users = users;
-      const liveIds = new Set(users.map((user) => user.userId));
-      for (const id of [...state.expanded]) if (!liveIds.has(id)) state.expanded.delete(id);
-      for (const id of [...state.details.keys()]) if (!liveIds.has(id)) state.details.delete(id);
-      const totalEntries = users.reduce((sum, user) => sum + (Number(user.entries) || 0), 0);
-      el.statUsers.textContent = number(users.length);
-      el.statUsersSub.textContent = `同步码用户 · 饮食 ${number(totalEntries)} 条`;
-      el.userSummary.textContent = users.length
-        ? `${users.length} 个用户 · 点击「展开记录」查看全部饮食记录`
-        : "还没有用户同步数据";
-      if (!users.length) {
-        el.userCards.innerHTML = '<div class="empty">还没有用户。手机 App 首次同步后会出现在这里。</div>';
-        updateToggleAllLabel();
-        return;
-      }
-      el.userCards.innerHTML = users.map(userCardHtml).join("");
-      for (const user of users) {
-        if (state.expanded.has(user.userId)) {
-          if (state.details.has(user.userId)) renderUserBody(user.userId, state.details.get(user.userId));
-          else loadUserDetail(user.userId);
-        }
-      }
-      updateToggleAllLabel();
-    }
-    function openImageViewer(button) {
-      const url = button.dataset.url;
-      if (!url) return;
-      el.imageViewerImg.src = url;
-      const at = button.getAttribute("data-at") || "";
-      const success = button.getAttribute("data-success") === "1";
-      el.imageViewerMeta.textContent = `${formatTime(at)} · ${success ? "识别成功" : "识别失败"}`;
-      el.imageViewer.classList.remove("hidden");
-    }
-    function closeImageViewer() {
-      el.imageViewer.classList.add("hidden");
-      el.imageViewerImg.removeAttribute("src");
+      el.deviceRows.innerHTML = devices.map((device) => `
+        <tr>
+          <td><code title="${escapeHtml(device.id)}">${escapeHtml(String(device.id || "").slice(0, 8))}…</code></td>
+          <td>${escapeHtml(platformLabel(device.platform))}</td>
+          <td>${escapeHtml(device.appVersion || "—")}</td>
+          <td><strong class="num">${number(device.daily && device.daily.success)}</strong> / ${number(device.dailyLimit)}<div class="sub">剩 ${number(device.dailyRemaining)}</div></td>
+          <td><strong class="num">${number(device.monthly && device.monthly.success)}</strong> / ${number(device.monthlyLimit)}<div class="sub">剩 ${number(device.monthlyRemaining)}</div></td>
+          <td><span class="ok">${number(device.daily && device.daily.success)}</span> / <span class="bad">${number(device.daily && device.daily.error)}</span></td>
+          <td>${latency(device.daily && device.daily.avgLatencyMs)}</td>
+          <td>${formatTime(device.lastSeenAt)}</td>
+        </tr>`).join("");
     }
     async function loadAll() {
-      const [usersPayload, config, usagePayload] = await Promise.all([
-        api("/users"),
-        api("/config"),
-        api("/usage"),
-      ]);
-      renderUsers(usersPayload);
+      const [config, usage] = await Promise.all([api("/config"), api("/usage")]);
       renderConfig(config);
-      renderUsage(usagePayload);
+      renderUsage(usage);
     }
     async function refreshAll() {
       el.refreshBtn.disabled = true;
-      el.refreshUsersBtn.disabled = true;
-      el.toggleAllUsersBtn.disabled = true;
+      el.refreshDevicesBtn.disabled = true;
       try {
-        state.details.clear();
-        state.loading.clear();
-        clearUsageImageUrls();
         await loadAll();
         showToast("已刷新");
       } catch (error) {
         showToast(error.message || "刷新失败", "error");
       } finally {
         el.refreshBtn.disabled = false;
-        el.refreshUsersBtn.disabled = false;
-        el.toggleAllUsersBtn.disabled = false;
+        el.refreshDevicesBtn.disabled = false;
       }
     }
     async function saveConfig(event) {
@@ -708,27 +391,10 @@
     el.connectBtn.addEventListener("click", connect);
     el.tokenInput.addEventListener("keydown", (event) => { if (event.key === "Enter") connect(); });
     el.refreshBtn.addEventListener("click", refreshAll);
-    el.refreshUsersBtn.addEventListener("click", refreshAll);
-    el.toggleAllUsersBtn.addEventListener("click", toggleAllUsers);
+    el.refreshDevicesBtn.addEventListener("click", refreshAll);
     el.logoutBtn.addEventListener("click", () => logout(true));
     el.configForm.addEventListener("submit", saveConfig);
     el.clearConfigBtn.addEventListener("click", clearConfig);
-    el.userCards.addEventListener("click", (event) => {
-      const image = event.target.closest("button.usage-thumb");
-      if (image) {
-        openImageViewer(image);
-        return;
-      }
-      const toggle = event.target.closest("button[data-toggle-user]");
-      if (toggle) toggleUser(toggle.getAttribute("data-toggle-user"));
-    });
-    el.closeImageViewer.addEventListener("click", closeImageViewer);
-    el.imageViewer.addEventListener("click", (event) => {
-      if (event.target === el.imageViewer) closeImageViewer();
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !el.imageViewer.classList.contains("hidden")) closeImageViewer();
-    });
     const savedToken = sessionStorage.getItem(TOKEN_KEY);
     if (savedToken) {
       state.token = savedToken;

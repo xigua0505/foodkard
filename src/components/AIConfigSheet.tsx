@@ -22,7 +22,6 @@ import {
   testLlmConfig,
 } from '../lib/llm';
 import { hasFixedServer } from '../lib/managedAI';
-import { useApp } from '../store/AppContext';
 import { Sheet, SheetHeader } from './Sheet';
 import { useToast } from './Toast';
 
@@ -60,7 +59,6 @@ type Busy = 'save' | 'test' | 'clear' | 'refresh' | null;
 
 export function AIConfigSheet({ open, onClose, onSaved }: AIConfigSheetProps) {
   const { show } = useToast();
-  const { sync } = useApp();
   const native = isNative();
   const fixed = hasFixedServer();
   const [info, setInfo] = useState<LlmConfigInfo | null>(null);
@@ -120,7 +118,6 @@ export function AIConfigSheet({ open, onClose, onSaved }: AIConfigSheetProps) {
       }
       onSaved();
       if (next.managedConfigured) {
-        void sync.syncNow();
       }
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : '保存失败' });

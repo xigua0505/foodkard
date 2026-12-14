@@ -4,15 +4,15 @@ AI 拍照识别的每日热量与体重记录 App，Android / iOS 共用一套 R
 
 ## 架构
 
-- **App 端**：React + Capacitor，负责拍照、记录、趋势和交互
-- **服务端**：API-only Express 服务，负责托管 AI、用户数据、多设备同步和管理接口
-- **不提供 Web 前端**：生产环境只部署 API
-- **All-in-server**：个人资料、饮食、体重和方案保存在服务端，App 本地保留离线缓存
+- **App 端**：React + Capacitor，饮食、体重、方案和个人资料全部保存在手机本地
+- **服务端**：API-only Express 服务，只负责托管 AI、匿名额度和模型配置
+- **不提供数据同步**：没有账号体系、同步码或服务端用户数据
+- **不做 Web 前端**：服务端根路径 `/` 是管理页，手机 App 是唯一用户界面
 
-```
+```text
 Android / iOS App ──HTTPS──▶ 食刻 API（18787）
                               ├── 服务端调用 DeepSeek / 通义 / 智谱等视觉模型
-                              └── users.json（用户数据，支持同步码多设备共享）
+                              └── 仅保存匿名设备用量、额度和模型配置
 ```
 
 ## 功能
@@ -22,10 +22,8 @@ Android / iOS App ──HTTPS──▶ 食刻 API（18787）
 - 早餐 / 午餐 / 晚餐 / 加餐记录
 - 7 天 / 30 天趋势、体重曲线、目标进度
 - 132 种常见食物库、手动记录、份量调整
-- 服务端保存全部数据，多设备同步码
-- 管理接口可查看所有用户数据
-- 管理页按用户汇总全部饮食记录，可选留存并按用户查看识别缩略图
-- 托管识别 + 自带 Key 双模式
+- 数据导出 / 导入、演示数据
+- 管理页查看模型配置、匿名设备用量和额度
 - Android / iOS 原生相机、相册、触感反馈、启动图
 
 ## 开发
@@ -33,9 +31,9 @@ Android / iOS App ──HTTPS──▶ 食刻 API（18787）
 ```bash
 npm install
 cp .env.example .env
-# 编辑 .env，填入 LLM_API_KEY 和 ADMIN_TOKEN
+# 编辑 .env，填写 LLM_API_KEY 和 ADMIN_TOKEN
 
-npm run dev        # Vite 调试页面 + API（仅开发用）
+npm run dev        # Vite + API（仅开发用）
 npm run build      # 构建 App 前端资源
 ```
 
@@ -49,22 +47,27 @@ Docker 部署文件和完整文档全部在 `deploy/`：
 cd deploy
 cp .env.example .env
 # 填写 LLM_API_KEY、ADMIN_TOKEN
-docker compose pull
-docker compose up -d --no-build
+docker compose up -d --build
 ```
 
-完整说明见 [`deploy/README.md`](./deploy/README.md)。
-
-- API-only，不提供 Web 前端
+- API-only，不提供消费者 Web 前端
 - 默认端口 `18787`
-- 管理页面在根路径，不使用 `/admin`
-- 用户数据保存在服务端，支持同步码
-- 管理端可查看全部用户数据
+- 管理页在根路径 `/`
+- 不保存饮食、体重、照片或同步数据
+- 只记录匿名设备 ID、平台、版本、调用次数和耗时
+
+完整说明见 [`deploy/README.md`](./deploy/README.md)。
 
 ## Android
 
 ```bash
 npm run android:apk
+```
+
+私有构建固定服务端地址：
+
+```bash
+npm run android:apk:fixed
 ```
 
 产物：`android/app/build/outputs/apk/release/app-release.apk`。
@@ -73,11 +76,16 @@ npm run android:apk
 
 需要 macOS + Xcode。工程步骤见 [`IOS.md`](./IOS.md)。
 
-## AI 与同步设置
+## AI 设置
 
-- **托管识别**：服务端地址内置在 App，不需要模型 Key，也不需要用户配置
-- **自带 Key**：App 内配置 OpenCode Go、OpenAI、通义、智谱等兼容接口
-- **数据同步**：我的 → 数据同步，查看同步码或输入另一台设备的同步码
+- **托管识别**：App 内置服务端 HTTPS 地址，用户不需要配置
+- **自带 Key**：仍保留在 App 高级设置中，可选择 OpenCode Go、OpenAI、通义、智谱等兼容接口
+
+托管服务地址也可以在构建时注入：
+
+```bash
+VITE_API_BASE_URL=https://foodkard.example.com npm run build
+```
 
 ## 目录
 
@@ -94,4 +102,4 @@ IOS.md               iOS 构建说明
 
 ## 版本
 
-`1.2.0`
+`1.3.0`

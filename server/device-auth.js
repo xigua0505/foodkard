@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-const TOKEN_VERSION = 2;
+const TOKEN_VERSION = 3;
 const TOKEN_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
 function hmac(secret, value) {
@@ -10,9 +10,9 @@ function hmac(secret, value) {
 export function createDeviceAuth(secret) {
   if (!secret) throw new Error('device auth secret is required');
 
-  function issue(deviceId, userId) {
+  function issue(deviceId) {
     const payload = Buffer.from(
-      JSON.stringify({ v: TOKEN_VERSION, deviceId, userId, iat: Date.now() }),
+      JSON.stringify({ v: TOKEN_VERSION, deviceId, iat: Date.now() }),
       'utf8',
     ).toString('base64url');
     return `${payload}.${hmac(secret, payload)}`;
@@ -35,7 +35,7 @@ export function createDeviceAuth(secret) {
     } catch {
       return null;
     }
-    if (!data || data.v !== TOKEN_VERSION || typeof data.deviceId !== 'string' || typeof data.userId !== 'string') return null;
+    if (!data || data.v !== TOKEN_VERSION || typeof data.deviceId !== 'string') return null;
     if (!Number.isFinite(data.iat) || Date.now() - data.iat > TOKEN_MAX_AGE_MS) return null;
     return data;
   }

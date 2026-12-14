@@ -17,7 +17,6 @@ import { EditEntrySheet } from './components/EditEntrySheet';
 import { WeightSheet } from './components/WeightSheet';
 import { AISheet } from './components/AISheet';
 import { AIConfigSheet } from './components/AIConfigSheet';
-import { SyncSheet } from './components/SyncSheet';
 import { Onboarding } from './components/Onboarding';
 import { currentMealByHour } from './lib/nutrition';
 import { todayISO } from './lib/date';
@@ -45,7 +44,6 @@ export default function App() {
   const [aiDate, setAiDate] = useState(todayISO());
   const [aiMeal, setAiMeal] = useState<MealKey>(currentMealByHour());
   const [aiConfigOpen, setAiConfigOpen] = useState(false);
-  const [syncOpen, setSyncOpen] = useState(false);
   const [configVersion, setConfigVersion] = useState(0);
   const [editingPlan, setEditingPlan] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
@@ -69,8 +67,6 @@ export default function App() {
     CapApp.addListener('backButton', () => {
       if (aiConfigOpen) {
         setAiConfigOpen(false);
-      } else if (syncOpen) {
-        setSyncOpen(false);
       } else if (aiOpen) {
         setAiOpen(false);
       } else if (foodSheet.open) {
@@ -97,7 +93,7 @@ export default function App() {
       disposed = true;
       remove?.();
     };
-  }, [aiConfigOpen, syncOpen, aiOpen, foodSheet.open, entryId, weightOpen, editingPlan, tab]);
+  }, [aiConfigOpen, aiOpen, foodSheet.open, entryId, weightOpen, editingPlan, tab]);
 
   function hapticTap() {
     if (!Capacitor.isNativePlatform()) return;
@@ -173,7 +169,6 @@ export default function App() {
               onEditPlan={() => setEditingPlan(true)}
               onOpenAIConfig={openConfig}
               onOpenWeight={() => setWeightOpen(true)}
-              onOpenSync={() => setSyncOpen(true)}
               onGoHome={() => changeTab('home')}
             />
           )}
@@ -211,8 +206,6 @@ export default function App() {
           onClose={() => setAiConfigOpen(false)}
           onSaved={() => setConfigVersion((value) => value + 1)}
         />
-
-        <SyncSheet open={syncOpen} onClose={() => setSyncOpen(false)} />
 
         {showOnboarding && (
           <Onboarding
