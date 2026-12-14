@@ -41,9 +41,10 @@ function periodLabel(weeks: number): string {
 }
 
 function periodWeeksFor(goal: GoalType, baseWeight: number, targetWeight: number): string {
-  if (goal !== 'lose' && goal !== 'gain') return '0';
-  // 增肌速度天然比减脂慢，默认按 0.5% 体重/周估算。
-  const defaultPace = goal === 'gain' ? Math.max(0.2, baseWeight * 0.005) : 0;
+  if (goal !== 'lose' && goal !== 'gain' && goal !== 'recomp') return '0';
+  // 减脂默认 0.75% 体重/周；减脂+增肌和增肌用更稳的 0.6% / 0.5%。
+  const ratio = goal === 'recomp' ? 0.006 : goal === 'gain' ? 0.005 : 0;
+  const defaultPace = ratio > 0 ? Math.max(0.2, baseWeight * ratio) : 0;
   return String(defaultPeriodWeeks(baseWeight, targetWeight, defaultPace));
 }
 
@@ -66,7 +67,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       ? initial.targetWeightKg
       : defaultTargetWeight(initial.goal, initial.startWeightKg, initial.heightCm);
   const initialWeeks =
-    initial.goal === 'lose' || initial.goal === 'gain'
+    initial.goal === 'lose' || initial.goal === 'gain' || initial.goal === 'recomp'
       ? weeksUntil(mode === 'edit' ? initial.targetDate : undefined) ||
         (mode === 'edit' && initial.weeklyPaceKg > 0
           ? defaultPeriodWeeks(initialWeight, initialTargetWeight, initial.weeklyPaceKg)
@@ -93,7 +94,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       defaultTargetWeight(form.goal, planWeight, Number(form.heightCm));
     const weeks = Number(form.weeks) || 0;
     const weeklyPaceKg =
-      (form.goal === 'lose' || form.goal === 'gain') && weeks > 0
+      (form.goal === 'lose' || form.goal === 'gain' || form.goal === 'recomp') && weeks > 0
         ? Math.abs(targetWeight - planWeight) / weeks
         : 0;
     return {
@@ -107,7 +108,8 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       goal: form.goal,
       weeklyPaceKg,
       targetDate:
-        (form.goal === 'lose' || form.goal === 'gain') && weeks > 0
+        (form.goal === 'lose' || form.goal === 'gain' || form.goal === 'recomp') &&
+        weeks > 0
           ? addDays(todayISO(), weeks * 7)
           : undefined,
       createdAt: mode === 'edit' ? initial.createdAt : todayISO(),
@@ -204,7 +206,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       if (form.goal === 'gain' && target <= base) return '增肌的目标体重需要高于当前体重';
       const weeks = Number(form.weeks);
       if (
-        (form.goal === 'lose' || form.goal === 'gain') &&
+        (form.goal === 'lose' || form.goal === 'gain' || form.goal === 'recomp') &&
         (!Number.isFinite(weeks) || weeks < 1 || weeks > 104)
       ) {
         return '请选择 1–104 周的目标周期';
@@ -252,11 +254,13 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       targetWeightKg: targetWeight,
       goal: form.goal,
       weeklyPaceKg:
-        (form.goal === 'lose' || form.goal === 'gain') && weeks > 0
+        (form.goal === 'lose' || form.goal === 'gain' || form.goal === 'recomp') &&
+        weeks > 0
           ? Math.abs(targetWeight - startWeight) / weeks
           : 0,
       targetDate:
-        (form.goal === 'lose' || form.goal === 'gain') && weeks > 0
+        (form.goal === 'lose' || form.goal === 'gain' || form.goal === 'recomp') &&
+        weeks > 0
           ? addDays(todayISO(), weeks * 7)
           : undefined,
       createdAt: todayISO(),
@@ -273,12 +277,17 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
     : 0;
   const periodTooTight =
     selectedWeeks > 0 && actualWeeks > selectedWeeks + 1;
+  const periodRatios =
+    form.goal === 'lose' || form.goal === 'gain'
+      ? [0.005, 0.0075, 0.01]
+      : [0.004, 0.006, 0.008];
   const periodOptions =
-    (form.goal === 'lose' || form.goal === 'gain') && targetGap >= 0.1
+    (form.goal === 'lose' || form.goal === 'gain' || form.goal === 'recomp') &&
+    targetGap >= 0.1
       ? [
-          { key: 'steady', title: '稳健', ratio: 0.005 },
-          { key: 'standard', title: '标准', ratio: 0.0075 },
-          { key: 'challenge', title: '挑战', ratio: 0.01 },
+          { key: 'steady', title: '稳健', ratio: periodRatios[0] },
+          { key: 'standard', title: '标准', ratio: periodRatios[1] },
+          { key: 'challenge', title: '挑战', ratio: periodRatios[2] },
         ].map((option) => {
           const nominalPace = Math.max(0.2, weightForTarget * option.ratio);
           const weeks = Math.max(1, Math.ceil(targetGap / nominalPace));
@@ -500,7 +509,15 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                   </label>
                 </div>
 
-                {(form.goal === 'lose' || form.goal === 'gain') && (
+                {form.goal === 'recomp' && targetGap >= 5 && (
+                  <p className="goal-hint">
+                    减脂+增肌会用适度缺口，速度通常比纯减脂略慢，但更利于保留肌肉；想更快可以改选减脂。
+                  </p>
+                )}
+
+                {(form.goal === 'lose' ||
+                  form.goal === 'gain' ||
+                  form.goal === 'recomp') && (
                   <div className="ob-block">
                     <span className="input-label">
                       目标周期
@@ -613,11 +630,9 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                     <strong>
                       {form.goal === 'maintain'
                         ? '保持当前'
-                        : form.goal === 'recomp'
-                          ? '体态改善中'
-                          : actualWeeks > 0 || selectedWeeks > 0
-                            ? `${actualWeeks || selectedWeeks} 周 · ${periodLabel(actualWeeks || selectedWeeks)}`
-                            : '—'}
+                        : actualWeeks > 0 || selectedWeeks > 0
+                          ? `${actualWeeks || selectedWeeks} 周 · ${periodLabel(actualWeeks || selectedWeeks)}`
+                          : '—'}
                     </strong>
                   </div>
                   <div>
@@ -633,9 +648,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                     <strong>
                       {form.goal === 'maintain'
                         ? '保持当前'
-                        : form.goal === 'recomp'
-                          ? '温和缺口 · 高蛋白'
-                          : `约 ${Math.abs(plan.weeklyDelta).toFixed(2)} kg`}
+                        : `约 ${Math.abs(plan.weeklyDelta).toFixed(2)} kg`}
                     </strong>
                   </div>
                   <div>
@@ -655,7 +668,8 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                   <p>
                     热量差按当前体重、目标体重和目标周期反推，并设置安全上限，未考虑疾病、孕期等特殊情况。
                     目标体重默认按身高和健康 BMI 估算，可随时手动调整。App 会随体重变化自动更新方案。
-                    {form.goal === 'recomp' && ' 减脂+增肌建议配合力量训练，体重变化不是唯一指标。'}
+                    {form.goal === 'recomp' &&
+                      ' 减脂+增肌使用适度缺口，建议配合力量训练；体重变化不是唯一指标。'}
                   </p>
                 </div>
               </>

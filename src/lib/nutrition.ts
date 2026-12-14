@@ -10,7 +10,7 @@ export const ACTIVITY_META: Record<ActivityKey, { label: string; short: string; 
 
 export const GOAL_META: Record<GoalType, { label: string; emoji: string; hint: string }> = {
   lose: { label: '减脂', emoji: '🌱', hint: '温和热量缺口，稳稳变轻' },
-  recomp: { label: '减脂+增肌', emoji: '🔥', hint: '小幅缺口 + 高蛋白，体重变化仅供参考' },
+  recomp: { label: '减脂+增肌', emoji: '🔥', hint: '适度缺口 + 高蛋白，减脂同时尽量保留/增加肌肉' },
   gain: { label: '增肌', emoji: '💪', hint: '小幅热量盈余，给肌肉生长空间' },
   maintain: { label: '保持', emoji: '⚖️', hint: '维持当前体重，吃得更均衡' },
 };
@@ -55,7 +55,7 @@ export function calcPlan(profile: Profile, currentWeight: number): Plan {
   // 没有目标日期时沿用已保存的每周节奏。
   let plannedPace = profile.weeklyPaceKg;
   if (
-    (profile.goal === 'lose' || profile.goal === 'gain') &&
+    (profile.goal === 'lose' || profile.goal === 'gain' || profile.goal === 'recomp') &&
     profile.targetDate &&
     remaining > 0.05
   ) {
@@ -72,9 +72,11 @@ export function calcPlan(profile: Profile, currentWeight: number): Plan {
     const desired = (plannedPace * 7700) / 7;
     dailyKcal = tdee + Math.min(desired, tdee * 0.2, 500);
   } else if (profile.goal === 'recomp') {
-    // 体脂偏高时给更明显的温和缺口；体重正常时接近维持热量。
-    const deficit = Math.min(bmi >= 24 ? tdee * 0.12 : tdee * 0.05, 300);
-    dailyKcal = tdee - deficit;
+    // 减脂+增肌用适度缺口：体脂偏高时允许更大的缺口，
+    // 体脂正常时收紧上限，优先保证训练恢复和肌肉增长。
+    const cap = bmi >= 24 ? Math.min(tdee * 0.25, 600) : Math.min(tdee * 0.12, 300);
+    const desired = plannedPace > 0 ? (plannedPace * 7700) / 7 : cap;
+    dailyKcal = tdee - Math.min(desired, cap);
   }
 
   const floor = profile.sex === 'male' ? 1500 : 1200;
@@ -103,7 +105,8 @@ export function calcPlan(profile: Profile, currentWeight: number): Plan {
   let goalDate: string | null = null;
   const movingTowardGoal =
     (profile.goal === 'lose' && weeklyDelta < -0.01) ||
-    (profile.goal === 'gain' && weeklyDelta > 0.01);
+    (profile.goal === 'gain' && weeklyDelta > 0.01) ||
+    (profile.goal === 'recomp' && weeklyDelta < -0.01);
   if (movingTowardGoal && remaining > 0.05) {
     const targetDateInFuture =
       !!profile.targetDate && daysBetween(todayISO(), profile.targetDate) > 0;

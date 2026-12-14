@@ -234,7 +234,7 @@ export function Profile({
               {data.profile.goal === 'maintain'
                 ? '保持当前体重'
                 : data.profile.goal === 'recomp'
-                  ? '温和热量缺口 · 高蛋白'
+                  ? `减脂+增肌 · 每周约 ${Math.abs(plan.weeklyDelta).toFixed(2)} kg`
                   : `${data.profile.goal === 'lose' ? '减脂' : '增肌'} · 每周约 ${Math.abs(plan.weeklyDelta).toFixed(2)} kg`}
             </b>
           </div>

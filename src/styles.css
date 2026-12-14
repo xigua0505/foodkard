@@ -5252,6 +5252,16 @@ input[type="number"] {
   font-size: 9px;
 }
 
+.goal-hint {
+  margin: 9px 0 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 249, 236, 0.9);
+  color: #866c3c;
+  font-size: 8px;
+  line-height: 1.55;
+}
+
 .pace-list {
   display: flex;
   flex-direction: column;

@@ -319,7 +319,7 @@ async function callNativeCompletion(
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = aiSessionId();
-    headers['User-Agent'] = `HaoHaoChiFan/1.4.8 (${Capacitor.getPlatform() === 'ios' ? 'iOS' : 'Android'})`;
+    headers['User-Agent'] = `HaoHaoChiFan/1.4.9 (${Capacitor.getPlatform() === 'ios' ? 'iOS' : 'Android'})`;
   }
 
   let response;
