@@ -189,7 +189,10 @@ export class UsageStore {
       device.images = [];
       return;
     }
-    const cutoff = this.imageRetentionDays > 0 ? Date.now() - this.imageRetentionDays * DAY_MS : 0;
+    if (!Array.isArray(device.images)) device.images = [];
+    // 永久保留时不需要每次识别都复制和排序全部图片。
+    if (this.imageRetentionDays === 0) return;
+    const cutoff = Date.now() - this.imageRetentionDays * DAY_MS;
     const kept = [];
     for (const image of Array.isArray(device.images) ? device.images : []) {
       const at = Date.parse(image?.at || '');
@@ -399,10 +402,10 @@ export class UsageStore {
     const deviceCutoff = new Date(now - 365 * DAY_MS).toISOString();
 
     for (const [deviceId, device] of Object.entries(this.data.devices)) {
-      if (device.lastSeenAt && device.lastSeenAt < deviceCutoff) {
-        for (const image of Array.isArray(device.images) ? device.images : []) {
-          this.removeImageFile(deviceId, image?.id);
-        }
+      this.trimImages(deviceId, device);
+      const hasImages = Array.isArray(device.images) && device.images.length > 0;
+      // 永久保留照片时，即使设备长期不活跃，也要保留照片及其归属信息。
+      if (device.lastSeenAt && device.lastSeenAt < deviceCutoff && !hasImages) {
         delete this.data.devices[deviceId];
         continue;
       }
@@ -412,7 +415,6 @@ export class UsageStore {
       for (const month of Object.keys(device.monthly || {})) {
         if (month < monthlyCutoff) delete device.monthly[month];
       }
-      this.trimImages(deviceId, device);
     }
 
     for (const day of Object.keys(this.data.ips || {})) {

@@ -299,16 +299,17 @@ export class UserStore {
   }
 
   save() {
-    this.writeChain = this.writeChain
-      .then(async () => {
-        await fsp.mkdir(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
-        const tmp = `${this.filePath}.${process.pid}.tmp`;
-        await fsp.writeFile(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
-        await fsp.rename(tmp, this.filePath);
-      })
-      .catch((error) => {
-        console.error('[users] 保存用户数据失败：', error?.message || error);
-      });
-    return this.writeChain;
+    const task = this.writeChain.then(async () => {
+      await fsp.mkdir(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
+      const tmp = `${this.filePath}.${process.pid}.tmp`;
+      await fsp.writeFile(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
+      await fsp.rename(tmp, this.filePath);
+    });
+    // 调用方需要知道本次落盘是否失败；同时让后续写入继续排队，避免一次失败
+    // 让整条写入链永久拒绝。
+    this.writeChain = task.catch((error) => {
+      console.error('[users] 保存用户数据失败：', error?.message || error);
+    });
+    return task;
   }
 }

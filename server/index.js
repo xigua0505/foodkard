@@ -47,6 +47,12 @@ await users.init();
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', TRUST_PROXY ? 1 : false);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
 app.use(express.json({ limit: '12mb' }));
 
 const FOOD_PROMPT = `你是「好好吃饭」App 的专业食物营养识别引擎。请分析用户上传的食物照片，识别其中所有可食用项目和饮品。
@@ -310,7 +316,7 @@ async function callChatCompletion(config, messages, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${config.apiKey}`,
-    'User-Agent': 'HaoHaoChiFan/1.4.3 (Server)',
+    'User-Agent': 'HaoHaoChiFan/1.4.4 (Server)',
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = AI_SESSION_ID;
@@ -957,11 +963,18 @@ app.use((_req, res) => {
 
 app.use((error, _req, res, _next) => {
   const status =
-    error instanceof ApiError ? error.status : error instanceof UserStoreError ? error.status : 500;
+    error instanceof ApiError
+      ? error.status
+      : error instanceof UserStoreError
+        ? error.status
+        : Number(error?.status || error?.statusCode) || 500;
   if (status >= 500 && !(error instanceof ApiError)) {
     console.error('[server]', error);
   }
-  const payload = { error: error?.message || '服务器开小差了，请稍后重试' };
+  let message = error?.message || '服务器开小差了，请稍后重试';
+  if (error?.type === 'entity.too.large') message = '请求内容过大';
+  else if (error instanceof SyntaxError && status === 400) message = '请求内容格式不正确';
+  const payload = { error: message };
   if (error instanceof ApiError && error.extra) Object.assign(payload, error.extra);
   res.status(status).json(payload);
 });

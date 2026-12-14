@@ -56,14 +56,14 @@ TRUST_PROXY=0
 服务端镜像统一使用：
 
 ```bash
-xswitch.tencentcloudcr.com/agora/foodkard:1.4.3
+xswitch.tencentcloudcr.com/agora/foodkard:1.4.4
 ```
 
 构建并推送：
 
 ```bash
-docker build -f deploy/Dockerfile -t xswitch.tencentcloudcr.com/agora/foodkard:1.4.3 .
-docker push xswitch.tencentcloudcr.com/agora/foodkard:1.4.3
+docker build -f deploy/Dockerfile -t xswitch.tencentcloudcr.com/agora/foodkard:1.4.4 .
+docker push xswitch.tencentcloudcr.com/agora/foodkard:1.4.4
 ```
 
 服务器更新时先拉取再启动，不要在服务器上重新构建：
