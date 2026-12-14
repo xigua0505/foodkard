@@ -80,7 +80,7 @@
     .form-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 4px; }
     .hint { color: var(--muted); font-size: 11px; line-height: 1.7; margin: 13px 0 0; }
     .table-wrap { overflow-x: auto; margin: 0 -6px; }
-    table { width: 100%; border-collapse: collapse; min-width: 860px; }
+    table { width: 100%; border-collapse: collapse; min-width: 1040px; }
     th { text-align: left; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     td { padding: 12px 10px; border-bottom: 1px solid #eef3ec; font-size: 12px; vertical-align: top; }
     tbody tr:last-child td { border-bottom: 0; }
@@ -88,6 +88,9 @@
     code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 11px; background: #f0f5ee; border-radius: 5px; padding: 2px 5px; color: #355f49; }
     .sub { color: var(--muted); font-size: 10px; margin-top: 3px; }
     .device-name { font-size: 12px; font-weight: 700; line-height: 1.35; }
+    .device-remark { font-size: 12px; font-weight: 700; color: var(--green-dark); }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    button.tiny { padding: 6px 9px; font-size: 11px; border-radius: 8px; }
     .num { font-variant-numeric: tabular-nums; }
     .ok { color: var(--green); font-weight: 700; }
     .bad { color: var(--danger); font-weight: 700; }
@@ -184,9 +187,11 @@
                 <th>今日成功 / 失败</th>
                 <th>平均耗时</th>
                 <th>最后活跃</th>
+                <th>备注</th>
+                <th>操作</th>
               </tr>
             </thead>
-            <tbody id="deviceRows"><tr><td colspan="8" class="empty">连接后加载设备</td></tr></tbody>
+            <tbody id="deviceRows"><tr><td colspan="10" class="empty">连接后加载设备</td></tr></tbody>
           </table>
         </div>
       </section>
@@ -335,12 +340,16 @@
       el.statMonthSub.textContent = `成功 ${number(usage.successMonth)} · 失败 ${number(usage.errorMonth)}`;
       el.statLatency.textContent = usage.avgLatencyMsToday ? latency(usage.avgLatencyMsToday) : "—";
       if (!devices.length) {
-        el.deviceRows.innerHTML = '<tr><td colspan="8" class="empty">还没有设备调用记录。</td></tr>';
+        el.deviceRows.innerHTML = '<tr><td colspan="10" class="empty">还没有设备调用记录。</td></tr>';
         return;
       }
-      el.deviceRows.innerHTML = devices.map((device) => `
+      el.deviceRows.innerHTML = devices.map((device) => {
+        const id = String(device.id || "");
+        const name = deviceName(device);
+        const remark = String(device.remark || "");
+        return `
         <tr>
-          <td><div class="device-name">${escapeHtml(deviceName(device))}</div><div class="sub"><code title="${escapeHtml(device.id)}">${escapeHtml(String(device.id || "").slice(0, 8))}…</code>${device.osVersion ? ` · ${escapeHtml(platformLabel(device.platform))} ${escapeHtml(device.osVersion)}` : ""}</div></td>
+          <td><div class="device-name">${escapeHtml(name)}</div><div class="sub"><code title="${escapeHtml(id)}">${escapeHtml(id.slice(0, 8))}…</code>${device.osVersion ? ` · ${escapeHtml(platformLabel(device.platform))} ${escapeHtml(device.osVersion)}` : ""}</div></td>
           <td>${escapeHtml(platformLabel(device.platform))}</td>
           <td>${escapeHtml(device.appVersion || "—")}</td>
           <td><strong class="num">${number(device.daily && device.daily.success)}</strong> / ${number(device.dailyLimit)}<div class="sub">剩 ${number(device.dailyRemaining)}</div></td>
@@ -348,7 +357,36 @@
           <td><span class="ok">${number(device.daily && device.daily.success)}</span> / <span class="bad">${number(device.daily && device.daily.error)}</span></td>
           <td>${latency(device.daily && device.daily.avgLatencyMs)}</td>
           <td>${formatTime(device.lastSeenAt)}</td>
-        </tr>`).join("");
+          <td>${remark ? `<span class="device-remark">${escapeHtml(remark)}</span>` : '<span class="muted">—</span>'}</td>
+          <td><div class="row-actions"><button type="button" class="ghost tiny" data-remark="${escapeHtml(id)}" data-current="${escapeHtml(remark)}" data-name="${escapeHtml(name)}">备注</button><button type="button" class="danger-ghost tiny" data-delete="${escapeHtml(id)}" data-name="${escapeHtml(name)}">删除</button></div></td>
+        </tr>`;
+      }).join("");
+    }
+    async function editRemark(deviceId, name, current) {
+      if (!deviceId) return;
+      const remark = window.prompt(`为「${name}」设置备注（留空清除）`, current || "");
+      if (remark === null) return;
+      try {
+        await api(`/usage/devices/${encodeURIComponent(deviceId)}`, {
+          method: "PUT",
+          body: JSON.stringify({ remark }),
+        });
+        showToast(remark.trim() ? "备注已保存" : "备注已清除");
+        await loadAll();
+      } catch (error) {
+        showToast(error.message || "保存备注失败", "error");
+      }
+    }
+    async function deleteDevice(deviceId, name) {
+      if (!deviceId) return;
+      if (!window.confirm(`删除「${name}」的匿名用量记录？\n\n只删除用量统计；如果这台设备继续使用 AI，会重新出现一条记录。`)) return;
+      try {
+        await api(`/usage/devices/${encodeURIComponent(deviceId)}`, { method: "DELETE" });
+        showToast("设备用量记录已删除");
+        await loadAll();
+      } catch (error) {
+        showToast(error.message || "删除失败", "error");
+      }
     }
     async function loadAll() {
       const [config, usage] = await Promise.all([api("/config"), api("/usage")]);
@@ -402,6 +440,15 @@
     el.tokenInput.addEventListener("keydown", (event) => { if (event.key === "Enter") connect(); });
     el.refreshBtn.addEventListener("click", refreshAll);
     el.refreshDevicesBtn.addEventListener("click", refreshAll);
+    el.deviceRows.addEventListener("click", (event) => {
+      const edit = event.target.closest("button[data-remark]");
+      if (edit) {
+        editRemark(edit.getAttribute("data-remark"), edit.getAttribute("data-name") || "设备", edit.getAttribute("data-current") || "");
+        return;
+      }
+      const remove = event.target.closest("button[data-delete]");
+      if (remove) deleteDevice(remove.getAttribute("data-delete"), remove.getAttribute("data-name") || "设备");
+    });
     el.logoutBtn.addEventListener("click", () => logout(true));
     el.configForm.addEventListener("submit", saveConfig);
     el.clearConfigBtn.addEventListener("click", clearConfig);

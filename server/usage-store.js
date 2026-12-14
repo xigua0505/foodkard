@@ -94,6 +94,7 @@ export class UsageStore {
         manufacturer: '',
         model: '',
         osVersion: '',
+        remark: '',
         images: [],
         daily: {},
         monthly: {},
@@ -265,6 +266,21 @@ export class UsageStore {
     return count;
   }
 
+  async setDeviceRemark(deviceId, remark) {
+    const device = this.data.devices[deviceId];
+    if (!device) return null;
+    device.remark = String(remark || '').trim().slice(0, 60);
+    await this.save();
+    return this.listDevices().find((item) => item.id === deviceId) || null;
+  }
+
+  async deleteDevice(deviceId) {
+    if (!this.data.devices[deviceId]) return false;
+    delete this.data.devices[deviceId];
+    await this.save();
+    return true;
+  }
+
   listDevices() {
     const day = quotaDateKey();
     const month = day.slice(0, 7);
@@ -287,6 +303,7 @@ export class UsageStore {
           manufacturer: device.manufacturer || '',
           model: device.model || '',
           osVersion: device.osVersion || '',
+          remark: device.remark || '',
           firstSeenAt: device.firstSeenAt || '',
           lastSeenAt: device.lastSeenAt || '',
           images,

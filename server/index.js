@@ -88,6 +88,10 @@ function intEnv(name, fallback) {
   return Number.isFinite(value) && value > 0 ? Math.round(value) : fallback;
 }
 
+function stringField(value, maxLength = 80) {
+  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+}
+
 async function loadDeviceSecret() {
   const fromEnv = String(process.env.DEVICE_TOKEN_SECRET || '').trim();
   if (fromEnv.length >= 16) return fromEnv;
@@ -299,7 +303,7 @@ async function callChatCompletion(config, messages, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${config.apiKey}`,
-    'User-Agent': 'FoodKard/1.3.2 (Server)',
+    'User-Agent': 'FoodKard/1.3.3 (Server)',
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = AI_SESSION_ID;
@@ -708,6 +712,28 @@ app.get('/usage', requireAdmin, (_req, res) => {
     },
   });
 });
+
+app.put(
+  '/usage/devices/:deviceId',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const remark = String(req.body?.remark || '').trim().slice(0, 60);
+    const device = await usage.setDeviceRemark(req.params.deviceId, remark);
+    if (!device) throw new ApiError(404, '设备记录不存在');
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, device });
+  }),
+);
+
+app.delete(
+  '/usage/devices/:deviceId',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const removed = await usage.deleteDevice(req.params.deviceId);
+    if (!removed) throw new ApiError(404, '设备记录不存在');
+    res.json({ ok: true });
+  }),
+);
 
 app.get('/usage/images/:deviceId/:imageId', requireAdmin, (req, res) => {
   if (!usage.imagesEnabled) {
