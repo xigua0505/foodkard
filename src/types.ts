@@ -1,6 +1,6 @@
 export type Sex = 'female' | 'male';
 export type ActivityKey = 'sedentary' | 'light' | 'moderate' | 'active';
-export type GoalType = 'lose' | 'maintain' | 'gain';
+export type GoalType = 'lose' | 'recomp' | 'maintain' | 'gain';
 export type MealKey = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export type FoodCategory =
   | '主食'

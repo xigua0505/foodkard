@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Flame, Plus, Sparkles, Target, TrendingDown } from 'lucide-react';
 import { useApp } from '../store/AppContext';
-import type { Entry, Macro } from '../types';
+import type { Entry, GoalType, Macro } from '../types';
 import { addDays, dateRange, formatMonthDayShort, formatMonthDay, todayISO, weekdayShortOf } from '../lib/date';
 import { formatKcal, sumEntries } from '../lib/nutrition';
 import { MacroBars } from '../components/MacroBars';
@@ -274,9 +274,18 @@ function buildTrendInsight(
   avgKcal: number,
   target: number,
   weightChange: number,
-  goal: 'lose' | 'maintain' | 'gain',
+  goal: GoalType,
 ): string {
   if (recorded === 0) return '从今天的一餐开始记录，几周后你就能看到自己的饮食规律。';
+  if (goal === 'recomp') {
+    if (avgKcal > target * 1.1) {
+      return `减脂+增肌阶段，日均摄入比目标高约 ${Math.round(avgKcal - target)} 千卡。可以优先减少饮料、酱料和精制零食，别急着大幅砍主食。`;
+    }
+    if (avgKcal < target * 0.75) {
+      return '减脂+增肌需要足够能量支持训练，长期吃太少不利于保留肌肉。先把日均摄入拉回目标附近。';
+    }
+    return `减脂+增肌阶段，体重变化不是唯一指标。保持高蛋白和力量训练，日均 ${avgKcal} 千卡在节奏上，继续关注围度和力量变化。`;
+  }
   if (goal === 'lose' && weightChange > 0.3) {
     return `这段时间体重上升了 ${weightChange.toFixed(1)} kg。先检查记录是否完整，再关注一周的平均摄入，而不是单天波动。`;
   }

@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check, Dumbbell, Leaf, Sparkles, X } from 'lucid
 import type { ActivityKey, GoalType, Profile, Sex } from '../types';
 import { useApp } from '../store/AppContext';
 import { ACTIVITY_META, GOAL_META, calcPlan } from '../lib/nutrition';
-import { addDays, formatMonthDay, todayISO } from '../lib/date';
+import { formatMonthDay, todayISO } from '../lib/date';
 import { DEFAULT_PROFILE } from '../lib/storage';
 import { useToast } from './Toast';
 
@@ -42,7 +42,12 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
     targetWeight: String(initial.targetWeightKg),
     activity: initial.activity,
     goal: initial.goal,
-    pace: String(initial.weeklyPaceKg || 0.5),
+    pace:
+      initial.weeklyPaceKg > 0
+        ? String(initial.weeklyPaceKg)
+        : initial.goal === 'lose' || initial.goal === 'gain'
+          ? '0.5'
+          : '0',
   });
 
   const planWeight = mode === 'edit' ? currentWeight : Number(form.weight) || 60;
@@ -56,13 +61,14 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       targetWeightKg: Number(form.targetWeight) || 55,
       activity: form.activity,
       goal: form.goal,
-      weeklyPaceKg: Number(form.pace) || 0.5,
+      weeklyPaceKg:
+        Number(form.pace) || (form.goal === 'lose' || form.goal === 'gain' ? 0.5 : 0),
       createdAt: mode === 'edit' ? initial.createdAt : todayISO(),
     }),
     [form, planWeight, mode, initial.createdAt],
   );
   const plan = useMemo(() => calcPlan(previewProfile, planWeight), [previewProfile, planWeight]);
-  const estimatedDate = form.goal === 'maintain' ? null : plan.goalDate;
+  const estimatedDate = plan.goalDate;
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
@@ -73,13 +79,14 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
     const base = Number(form.weight) || 60;
     let target = Number(form.targetWeight) || base;
     if (goal === 'lose') target = Math.max(30, Math.round((base - 5) * 10) / 10);
+    if (goal === 'recomp') target = Math.max(25, Math.round((base - 2) * 10) / 10);
     if (goal === 'gain') target = Math.min(300, Math.round((base + 3) * 10) / 10);
     if (goal === 'maintain') target = base;
     setForm((previous) => ({
       ...previous,
       goal,
       targetWeight: String(target),
-      pace: goal === 'maintain' ? '0' : previous.pace === '0' ? '0.5' : previous.pace,
+      pace: goal === 'maintain' || goal === 'recomp' ? '0' : previous.pace === '0' ? '0.5' : previous.pace,
     }));
     setError('');
   }
@@ -100,6 +107,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       const base = mode === 'edit' ? currentWeight : Number(form.weight);
       if (!Number.isFinite(target) || target < 25 || target > 300) return '请输入 25–300 kg 之间的目标体重';
       if (form.goal === 'lose' && target >= base) return '减脂的目标体重需要低于当前体重';
+      if (form.goal === 'recomp' && target >= base) return '减脂+增肌的目标体重需要略低于当前体重';
       if (form.goal === 'gain' && target <= base) return '增肌的目标体重需要高于当前体重';
       return null;
     }
@@ -142,7 +150,6 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
 
   const weightForTarget = mode === 'edit' ? currentWeight : Number(form.weight) || 60;
   const targetGap = Math.abs(weightForTarget - (Number(form.targetWeight) || weightForTarget));
-  const weeks = Number(form.pace) > 0 ? Math.ceil(targetGap / Number(form.pace)) : 0;
 
   return (
     <div className="onboarding-layer" role="dialog" aria-modal="true" aria-label={mode === 'edit' ? '编辑方案' : '设置你的方案'}>
@@ -310,7 +317,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                     没有好坏，只有适合
                   </span>
                   <h1>{STEP_TITLES[1]}</h1>
-                  <p>不管想变轻、变强还是保持，我们都会给出温和的节奏。</p>
+                  <p>不管想变轻、变强、塑形还是保持，我们都会给出温和的节奏。</p>
                 </div>
 
                 <div className="goal-grid">
@@ -334,7 +341,14 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                 <div className="target-weight-card">
                   <div>
                     <span>我的目标体重</span>
-                    <p>当前 {weightForTarget.toFixed(1)} kg，{form.goal === 'maintain' ? '保持就好' : `还差 ${targetGap.toFixed(1)} kg`}</p>
+                    <p>
+                      当前 {weightForTarget.toFixed(1)} kg，
+                      {form.goal === 'maintain'
+                        ? '保持就好'
+                        : form.goal === 'recomp'
+                          ? `体重仅作参考，还差 ${targetGap.toFixed(1)} kg`
+                          : `还差 ${targetGap.toFixed(1)} kg`}
+                    </p>
                   </div>
                   <label>
                     <input
@@ -350,7 +364,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                   </label>
                 </div>
 
-                {form.goal !== 'maintain' && (
+                {(form.goal === 'lose' || form.goal === 'gain') && (
                   <div className="ob-block">
                     <span className="input-label">{form.goal === 'gain' ? '增重节奏' : '减重节奏'}</span>
                     <div className="pace-list">
@@ -376,11 +390,11 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                   </div>
                 )}
 
-                {weeks > 0 && (
+                {estimatedDate && (
                   <div className="eta-banner">
                     <span className="eta-icon">🗓️</span>
                     <p>
-                      按这个节奏，预计在 <strong>{formatMonthDay(addDays(todayISO(), weeks * 7))}</strong> 左右接近目标。
+                      按这个节奏，预计在 <strong>{formatMonthDay(estimatedDate)}</strong> 左右接近目标。
                       每周称重看趋势，不追求每天的变化。
                     </p>
                   </div>
@@ -442,19 +456,31 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                   <div>
                     <span>节奏</span>
                     <strong>
-                      {form.goal === 'maintain' ? '保持当前' : `每周 ${Number(form.pace)} kg`}
+                      {form.goal === 'maintain'
+                        ? '保持当前'
+                        : form.goal === 'recomp'
+                          ? '温和热量缺口 · 高蛋白'
+                          : `每周约 ${Math.abs(plan.weeklyDelta).toFixed(1)} kg`}
                     </strong>
                   </div>
                   <div>
                     <span>预计达成</span>
-                    <strong>{estimatedDate ? formatMonthDay(estimatedDate) : '长期保持'}</strong>
+                    <strong>
+                      {estimatedDate
+                        ? formatMonthDay(estimatedDate)
+                        : form.goal === 'recomp'
+                          ? '体态改善中'
+                          : '长期保持'}
+                    </strong>
                   </div>
                 </div>
 
                 <div className="plan-note">
                   <Dumbbell size={16} />
                   <p>
-                    热量基于 Mifflin-St Jeor 公式估算，未考虑疾病、孕期等特殊情况。App 会随体重变化自动更新方案。
+                    热量基于 Mifflin-St Jeor 公式估算，并对减脂/增肌幅度做了温和上限，未考虑疾病、孕期等特殊情况。
+                    App 会随体重变化自动更新方案。
+                    {form.goal === 'recomp' && ' 减脂+增肌建议配合力量训练，体重变化不是唯一指标。'}
                   </p>
                 </div>
               </>

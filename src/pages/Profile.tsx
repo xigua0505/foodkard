@@ -19,7 +19,7 @@ import { useApp } from '../store/AppContext';
 import type { LlmConfigInfo } from '../types';
 import { emptyLlmConfig, getLlmConfig, isNative } from '../lib/llm';
 import { APP_VERSION, hasFixedServer } from '../lib/managedAI';
-import { bmiLabel, bmiOf, formatKcal } from '../lib/nutrition';
+import { bmiLabel, bmiOf, formatKcal, goalProgress } from '../lib/nutrition';
 import { daysBetween, formatMonthDay, todayISO } from '../lib/date';
 import { exportData, parseImport } from '../lib/storage';
 import { useToast } from '../components/Toast';
@@ -64,7 +64,7 @@ export function Profile({
   const bmi = bmiOf(currentWeight, data.profile.heightCm);
   const planDay = Math.max(1, daysBetween(data.profile.createdAt, todayISO()) + 1);
   const weightDelta = currentWeight - data.profile.startWeightKg;
-  const goalProgress = calcProgress(
+  const progressPercent = goalProgress(
     data.profile.startWeightKg,
     currentWeight,
     data.profile.targetWeightKg,
@@ -176,13 +176,13 @@ export function Profile({
         <div className="profile-goal">
           <div className="profile-goal-head">
             <span>目标进度</span>
-            <strong>{Math.round(goalProgress)}%</strong>
+            <strong>{Math.round(progressPercent)}%</strong>
           </div>
           <div className="profile-goal-track">
-            <span style={{ width: `${goalProgress}%` }} />
+            <span style={{ width: `${progressPercent}%` }} />
           </div>
           <p>
-            {goalProgress >= 100
+            {progressPercent >= 100
               ? '目标已达成，接下来好好保持 🎉'
               : `距目标还差 ${Math.abs(currentWeight - data.profile.targetWeightKg).toFixed(1)} kg`}
             <i>·</i>
@@ -233,12 +233,20 @@ export function Profile({
             <b>
               {data.profile.goal === 'maintain'
                 ? '保持当前体重'
-                : `每周 ${data.profile.weeklyPaceKg} kg ${data.profile.goal === 'lose' ? '减脂' : '增肌'}`}
+                : data.profile.goal === 'recomp'
+                  ? '温和热量缺口 · 高蛋白'
+                  : `${data.profile.goal === 'lose' ? '减脂' : '增肌'} · 每周约 ${Math.abs(plan.weeklyDelta).toFixed(1)} kg`}
             </b>
           </div>
           <div>
             <span>预计达成</span>
-            <b>{plan.goalDate ? formatMonthDay(plan.goalDate) : '长期保持'}</b>
+            <b>
+              {plan.goalDate
+                ? formatMonthDay(plan.goalDate)
+                : data.profile.goal === 'recomp'
+                  ? '体态改善中'
+                  : '长期保持'}
+            </b>
           </div>
         </div>
       </section>
@@ -433,14 +441,12 @@ export function Profile({
   );
 }
 
-function goalLabel(goal: 'lose' | 'maintain' | 'gain'): string {
-  return goal === 'lose' ? '减脂' : goal === 'gain' ? '增肌' : '保持';
-}
-
-function calcProgress(start: number, current: number, target: number, goal: 'lose' | 'maintain' | 'gain'): number {
-  if (goal === 'maintain') return 100;
-  const total = Math.abs(start - target);
-  if (total < 0.01) return 100;
-  const done = goal === 'lose' ? start - current : current - start;
-  return Math.max(0, Math.min(100, (done / total) * 100));
+function goalLabel(goal: 'lose' | 'recomp' | 'maintain' | 'gain'): string {
+  return goal === 'lose'
+    ? '减脂'
+    : goal === 'recomp'
+      ? '减脂+增肌'
+      : goal === 'gain'
+        ? '增肌'
+        : '保持';
 }

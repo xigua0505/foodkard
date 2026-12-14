@@ -316,7 +316,7 @@ async function callChatCompletion(config, messages, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${config.apiKey}`,
-    'User-Agent': 'HaoHaoChiFan/1.4.4 (Server)',
+    'User-Agent': 'HaoHaoChiFan/1.4.5 (Server)',
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = AI_SESSION_ID;
@@ -548,7 +548,9 @@ function validateAppData(input) {
     activity: ['sedentary', 'light', 'moderate', 'active'].includes(profileInput.activity)
       ? profileInput.activity
       : 'light',
-    goal: ['lose', 'maintain', 'gain'].includes(profileInput.goal) ? profileInput.goal : 'lose',
+    goal: ['lose', 'recomp', 'maintain', 'gain'].includes(profileInput.goal)
+      ? profileInput.goal
+      : 'lose',
     weeklyPaceKg: clampNumber(profileInput.weeklyPaceKg, 0, 2, 0.5),
     createdAt: stringField(profileInput.createdAt, 10) || new Date().toISOString().slice(0, 10),
   };

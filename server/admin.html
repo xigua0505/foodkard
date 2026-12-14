@@ -376,7 +376,7 @@
       return ({ breakfast: "早餐", lunch: "午餐", dinner: "晚餐", snack: "加餐" })[value] || value;
     }
     function sexLabel(value) { return value === "male" ? "男" : "女"; }
-    function goalLabel(value) { return ({ lose: "减脂", maintain: "保持", gain: "增肌" })[value] || value; }
+    function goalLabel(value) { return ({ lose: "减脂", recomp: "减脂+增肌", maintain: "保持", gain: "增肌" })[value] || value; }
     function activityLabel(value) { return ({ sedentary: "久坐", light: "轻度", moderate: "中度", active: "高强度" })[value] || value; }
     function sourceLabel(value) { return ({ ai: "AI", db: "食物库", manual: "手动" })[value] || value; }
     function showToast(message, tone) {

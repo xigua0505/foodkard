@@ -9,9 +9,10 @@ export const ACTIVITY_META: Record<ActivityKey, { label: string; short: string; 
 };
 
 export const GOAL_META: Record<GoalType, { label: string; emoji: string; hint: string }> = {
-  lose: { label: '减脂', emoji: '🌱', hint: '制造温和热量缺口，稳稳变轻' },
-  maintain: { label: '保持', emoji: '⚖️', hint: '维持当前体重，吃得更均衡' },
+  lose: { label: '减脂', emoji: '🌱', hint: '温和热量缺口，稳稳变轻' },
+  recomp: { label: '减脂+增肌', emoji: '🔥', hint: '小幅缺口 + 高蛋白，体重变化仅供参考' },
   gain: { label: '增肌', emoji: '💪', hint: '小幅热量盈余，给肌肉生长空间' },
+  maintain: { label: '保持', emoji: '⚖️', hint: '维持当前体重，吃得更均衡' },
 };
 
 export const MEAL_META: Record<MealKey, { label: string; emoji: string; color: string; soft: string; ratio: number; time: string }> = {
@@ -44,32 +45,56 @@ export function latestWeight(weights: WeightEntry[], fallback: number): number {
 export function calcPlan(profile: Profile, currentWeight: number): Plan {
   const bmr = calcBmr(profile.sex, currentWeight, profile.heightCm, profile.age);
   const tdee = bmr * ACTIVITY_META[profile.activity].factor;
+  const heightM = profile.heightCm / 100;
+  const bmi = heightM > 0 ? currentWeight / (heightM * heightM) : 0;
 
   let dailyKcal = tdee;
-  let weeklyDelta = 0;
-  if (profile.goal !== 'maintain') {
-    const sign = profile.goal === 'lose' ? -1 : 1;
+
+  // 减脂/增肌不再只按固定 7700 千卡计算，同时限制单日缺口/盈余占 TDEE 的比例，
+  // 避免小体重用户缺口过猛，或增肌阶段热量盈余过大。
+  if (profile.goal === 'lose') {
     const desired = (profile.weeklyPaceKg * 7700) / 7;
-    weeklyDelta = sign * profile.weeklyPaceKg;
-    dailyKcal = tdee + sign * Math.min(desired, 600);
+    dailyKcal = tdee - Math.min(desired, tdee * 0.2, 600);
+  } else if (profile.goal === 'gain') {
+    const desired = (profile.weeklyPaceKg * 7700) / 7;
+    dailyKcal = tdee + Math.min(desired, tdee * 0.15, 400);
+  } else if (profile.goal === 'recomp') {
+    // 体脂偏高时给更明显的温和缺口；体重正常时接近维持热量。
+    const deficit = Math.min(bmi >= 24 ? tdee * 0.12 : tdee * 0.05, 300);
+    dailyKcal = tdee - deficit;
   }
 
   const floor = profile.sex === 'male' ? 1500 : 1200;
   dailyKcal = Math.max(floor, Math.round(dailyKcal / 10) * 10);
+  const weeklyDelta = ((dailyKcal - tdee) * 7) / 7700;
 
-  const proteinFactor = profile.goal === 'gain' ? 1.7 : profile.goal === 'lose' ? 1.6 : 1.3;
-  const protein = Math.round(currentWeight * proteinFactor);
-  const fat = Math.max(35, Math.round((dailyKcal * 0.28) / 9));
-  const carbs = Math.max(60, Math.round((dailyKcal - protein * 4 - fat * 9) / 4));
+  // 蛋白质按体重计算，同时不超过每日热量的 35%，避免高体重用户蛋白质预算过高。
+  const proteinFactor =
+    profile.goal === 'recomp' ? 2 : profile.goal === 'lose' ? 1.8 : profile.goal === 'gain' ? 1.8 : 1.5;
+  const proteinCap = (dailyKcal * 0.35) / 4;
+  const protein = Math.max(
+    60,
+    Math.min(Math.round(currentWeight * proteinFactor), Math.round(proteinCap)),
+  );
+
+  const fatRatio = profile.goal === 'recomp' ? 0.25 : 0.28;
+  let fat = Math.max(35, Math.round((dailyKcal * fatRatio) / 9));
+  let carbs = Math.round((dailyKcal - protein * 4 - fat * 9) / 4);
+  if (carbs < 60) {
+    const room = dailyKcal - protein * 4 - 60 * 4;
+    fat = Math.max(30, Math.floor(room / 9));
+    carbs = Math.max(60, Math.round((dailyKcal - protein * 4 - fat * 9) / 4));
+  }
   const fiber = profile.sex === 'male' ? 30 : 25;
 
   let goalDate: string | null = null;
-  if (profile.goal !== 'maintain' && profile.weeklyPaceKg > 0) {
+  const movingTowardGoal =
+    (profile.goal === 'lose' && weeklyDelta < -0.01) ||
+    (profile.goal === 'gain' && weeklyDelta > 0.01);
+  if (movingTowardGoal && profile.weeklyPaceKg > 0) {
     const remaining = Math.abs(currentWeight - profile.targetWeightKg);
-    if (remaining <= 0.05) {
-      goalDate = null;
-    } else {
-      const weeks = Math.ceil(remaining / profile.weeklyPaceKg);
+    if (remaining > 0.05) {
+      const weeks = Math.ceil(remaining / Math.abs(weeklyDelta));
       goalDate = addDays(todayISO(), weeks * 7);
     }
   }
@@ -85,6 +110,18 @@ export function calcPlan(profile: Profile, currentWeight: number): Plan {
     weeklyDelta,
     goalDate,
   };
+}
+
+export function goalProgress(
+  start: number,
+  current: number,
+  target: number,
+  goal: GoalType,
+): number {
+  if (goal === 'maintain') return 100;
+  const total = target - start;
+  if (Math.abs(total) < 0.01) return 100;
+  return clamp(((current - start) / total) * 100, 0, 100);
 }
 
 export function sumEntries(entries: Entry[]): Macro {

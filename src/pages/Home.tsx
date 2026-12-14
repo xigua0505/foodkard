@@ -18,6 +18,7 @@ import {
   MEAL_ORDER,
   currentMealByHour,
   formatKcal,
+  goalProgress,
   latestWeight,
   progressOf,
   sumEntries,
@@ -75,7 +76,7 @@ export function Home({
   const targetWeight = data.profile.targetWeightKg;
   const weightDelta = latestWeight(data.weights, startWeight) - startWeight;
   const weightToGoal = Math.abs(currentWeight - targetWeight);
-  const goalProgress = calculateGoalProgress(startWeight, currentWeight, targetWeight, data.profile.goal);
+  const progressPercent = goalProgress(startWeight, currentWeight, targetWeight, data.profile.goal);
   const recordedDates = new Set(data.entries.map((entry) => entry.date));
   let streak = 0;
   let streakCursor = todayISO();
@@ -98,7 +99,13 @@ export function Home({
             {greeting}，{data.profile.name || '朋友'}
           </h1>
           <p>
-            {data.profile.goal === 'maintain' ? '保持计划' : data.profile.goal === 'gain' ? '增肌计划' : '减脂计划'}
+            {data.profile.goal === 'maintain'
+              ? '保持计划'
+              : data.profile.goal === 'gain'
+                ? '增肌计划'
+                : data.profile.goal === 'recomp'
+                  ? '减脂+增肌计划'
+                  : '减脂计划'}
             <span> · </span>第 {planDay} 天
           </p>
         </div>
@@ -163,7 +170,13 @@ export function Home({
           </div>
           <button type="button" className="goal-chip" onClick={onEditPlan}>
             <Target size={14} />
-            {data.profile.goal === 'lose' ? '减脂中' : data.profile.goal === 'gain' ? '增肌中' : '保持中'}
+            {data.profile.goal === 'lose'
+              ? '减脂中'
+              : data.profile.goal === 'gain'
+                ? '增肌中'
+                : data.profile.goal === 'recomp'
+                  ? '减脂+增肌中'
+                  : '保持中'}
           </button>
         </div>
 
@@ -269,9 +282,9 @@ export function Home({
         <div className="goal-progress-row">
           <span>目标 {targetWeight} kg</span>
           <div className="goal-progress-track">
-            <span style={{ width: `${goalProgress}%` }} />
+            <span style={{ width: `${progressPercent}%` }} />
           </div>
-          <span>{Math.round(goalProgress)}%</span>
+          <span>{Math.round(progressPercent)}%</span>
         </div>
         <p className="weight-foot">
           {weightToGoal < 0.05
@@ -357,19 +370,6 @@ function MealSection({
       )}
     </div>
   );
-}
-
-function calculateGoalProgress(
-  start: number,
-  current: number,
-  target: number,
-  goal: 'lose' | 'maintain' | 'gain',
-): number {
-  if (goal === 'maintain') return 100;
-  const total = Math.abs(start - target);
-  if (total < 0.01) return 100;
-  const done = goal === 'lose' ? start - current : current - start;
-  return Math.max(0, Math.min(100, (done / total) * 100));
 }
 
 function buildInsight(

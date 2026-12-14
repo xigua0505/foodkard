@@ -3,7 +3,7 @@ import { Device } from '@capacitor/device';
 import { Preferences } from '@capacitor/preferences';
 import type { AiMode, AiQuota, AiResult, AppData } from '../types';
 
-export const APP_VERSION = '1.4.3';
+export const APP_VERSION = '1.4.5';
 
 const MODE_KEY = 'foodkard.ai.mode.v2';
 const SERVER_KEY = 'foodkard.ai.server.v2';
