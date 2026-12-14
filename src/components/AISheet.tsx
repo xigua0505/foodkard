@@ -581,8 +581,8 @@ export function AISheet({
               <div className="ai-footer-note">
                 {config?.mode === 'managed'
                   ? config.managedImageRetentionDays
-                    ? `照片会上传到食刻服务端，保留最近 ${config.managedImageRetentionDays} 天缩略图用于排查`
-                    : '照片会上传到食刻服务端，仅用于本次识别'
+                    ? `照片会上传到好好吃饭服务端，保留最近 ${config.managedImageRetentionDays} 天缩略图用于排查`
+                    : '照片会上传到好好吃饭服务端，仅用于本次识别'
                   : isNative()
                     ? '照片在本机压缩后直接发送给你配置的模型'
                     : '照片仅用于本次识别，不会保存'}

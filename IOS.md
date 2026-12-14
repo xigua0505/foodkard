@@ -1,6 +1,6 @@
-# 食刻 iOS 版构建说明
+# 好好吃饭 iOS 版构建说明
 
-当前仓库已经包含完整的 Capacitor iOS 工程，版本 `1.4.0`，Bundle ID 为 `com.foodkard.app`，支持 iOS 15+，仅面向 iPhone 竖屏。
+当前仓库已经包含完整的 Capacitor iOS 工程，版本 `1.4.1`，Bundle ID 为 `com.foodkard.app`，支持 iOS 15+，仅面向 iPhone 竖屏。
 
 ## 先说明构建限制
 
@@ -96,7 +96,7 @@ AI 设置路径：**我的 → AI 拍照识别**。
 
 数据同步路径：**我的 → 数据同步**，查看同步码或输入另一台设备的同步码。
 
-- 托管识别：填写你的食刻服务端 HTTPS 地址，不需要模型 Key，按匿名设备额度使用
+- 托管识别：填写你的好好吃饭服务端 HTTPS 地址，不需要模型 Key，按匿名设备额度使用
 - 自带 Key：可配置 OpenCode Go / OpenAI / 通义 等 OpenAI 兼容视觉模型
 
 服务端是 API-only，不提供 Web 前端；Docker 部署见 [`deploy/README.md`](./deploy/README.md)。

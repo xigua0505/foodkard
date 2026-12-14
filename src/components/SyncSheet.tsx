@@ -218,7 +218,7 @@ export function SyncSheet({ open, onClose }: SyncSheetProps) {
           {fixed
             ? '服务端地址已内置，数据会自动同步，不需要填写。'
             : native
-              ? '填写部署好的食刻服务端 HTTPS 地址。修改地址后会自动重新注册这台设备。'
+              ? '填写部署好的好好吃饭服务端 HTTPS 地址。修改地址后会自动重新注册这台设备。'
               : '当前页面使用同源服务端接口。'}
         </p>
 
@@ -249,7 +249,7 @@ export function SyncSheet({ open, onClose }: SyncSheetProps) {
         <div className="security-note">
           <ShieldCheck size={16} />
           <p>
-            饮食、体重和方案会同步保存到你的食刻服务端；离线时本机会保留缓存。
+            饮食、体重和方案会同步保存到你的好好吃饭服务端；离线时本机会保留缓存。
             服务端管理员可以查看所有用户数据，请只在可信的服务端使用，并妥善保管同步码。
           </p>
         </div>

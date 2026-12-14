@@ -158,8 +158,8 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
               <Leaf size={18} />
             </span>
             <span>
-              食刻
-              <small>FOODKARD</small>
+              好好吃饭
+              <small>EAT WELL</small>
             </span>
           </div>
           {mode === 'edit' && onCancel && (
@@ -480,7 +480,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
               </button>
             )}
             <button type="button" className="primary-btn onb-next" onClick={next}>
-              {step === 2 ? (mode === 'edit' ? '保存方案' : '开启我的食刻') : '继续'}
+              {step === 2 ? (mode === 'edit' ? '保存方案' : '开始好好吃饭') : '继续'}
               {step === 2 ? <Check size={18} /> : <ArrowRight size={18} />}
             </button>
           </div>

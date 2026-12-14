@@ -35,8 +35,8 @@
     <circle cx="134" cy="-131" r="8" fill="#FFF2C9" opacity="0.8"/>
   </g>
 
-  <text x="1366" y="1815" font-family="'Noto Sans CJK SC', 'Noto Sans CJK JP', sans-serif" font-size="190" font-weight="700" letter-spacing="18" text-anchor="middle" fill="#153D2A">食刻</text>
-  <text x="1366" y="1940" font-family="'DejaVu Sans', sans-serif" font-size="48" font-weight="600" letter-spacing="18" text-anchor="middle" fill="#75917D">FOODKARD</text>
+  <text x="1366" y="1815" font-family="'Noto Sans CJK SC', 'Noto Sans CJK JP', sans-serif" font-size="190" font-weight="700" letter-spacing="18" text-anchor="middle" fill="#153D2A">好好吃饭</text>
+  <text x="1366" y="1940" font-family="'DejaVu Sans', sans-serif" font-size="48" font-weight="600" letter-spacing="18" text-anchor="middle" fill="#75917D">EAT WELL</text>
   <line x1="1246" y1="2025" x2="1486" y2="2025" stroke="#C9DDCE" stroke-width="2"/>
   <text x="1366" y="2105" font-family="'Noto Sans CJK SC', 'Noto Sans CJK JP', sans-serif" font-size="44" letter-spacing="6" text-anchor="middle" fill="#8AA191">每一餐，都算数</text>
 </svg>

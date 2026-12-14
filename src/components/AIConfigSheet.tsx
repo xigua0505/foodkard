@@ -232,7 +232,7 @@ export function AIConfigSheet({ open, onClose, onSaved }: AIConfigSheetProps) {
         : '托管服务未连接';
   const managedStatusText = info?.managedConfigured
     ? `${info.managedModel || info.model} · 由服务端调用`
-    : info?.managedMessage || (fixed ? '服务端暂时不可用，请稍后重试' : '填写你的食刻服务端地址后即可使用');
+    : info?.managedMessage || (fixed ? '服务端暂时不可用，请稍后重试' : '填写你的好好吃饭服务端地址后即可使用');
 
   return (
     <Sheet open={open} onClose={onClose} className="ai-config-sheet">
@@ -349,7 +349,7 @@ export function AIConfigSheet({ open, onClose, onSaved }: AIConfigSheetProps) {
               {fixed
                 ? '服务端地址已内置，无需填写。'
                 : native
-                  ? '填写你部署的食刻服务端地址，必须支持 HTTPS。修改地址后会自动重新注册这台设备。'
+                  ? '填写你部署的好好吃饭服务端地址，必须支持 HTTPS。修改地址后会自动重新注册这台设备。'
                   : '网页版使用当前站点的托管接口，不需要填写模型 Key。'}
             </p>
 
@@ -455,7 +455,7 @@ export function AIConfigSheet({ open, onClose, onSaved }: AIConfigSheetProps) {
               <ShieldCheck size={16} />
               <p>
                 API Key 只保存在这台设备的 App 私有存储中，仅用于直接请求你配置的模型服务，
-                不会上传到食刻服务端。请使用自己的 Key，并留意账户额度。
+                不会上传到好好吃饭服务端。请使用自己的 Key，并留意账户额度。
               </p>
             </div>
 
@@ -472,8 +472,8 @@ export function AIConfigSheet({ open, onClose, onSaved }: AIConfigSheetProps) {
 
         <p className="config-hint">
           {fixed
-            ? '说明：识别由食刻服务端统一调用视觉模型，结果由 AI 估算，仅供参考。'
-            : '说明：需要选择支持图片输入的模型。托管模式由食刻服务端统一调用模型；自带 Key 模式适合高级用户，识别结果同样由 AI 估算，仅供参考。连接测试使用已保存的配置，修改后请先保存。'}
+            ? '说明：识别由好好吃饭服务端统一调用视觉模型，结果由 AI 估算，仅供参考。'
+            : '说明：需要选择支持图片输入的模型。托管模式由好好吃饭服务端统一调用模型；自带 Key 模式适合高级用户，识别结果同样由 AI 估算，仅供参考。连接测试使用已保存的配置，修改后请先保存。'}
         </p>
       </div>
 

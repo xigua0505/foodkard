@@ -369,7 +369,7 @@ export function Profile({
           </span>
           <span>
             <strong>导入数据</strong>
-            <small>从食刻导出的 JSON 备份恢复</small>
+            <small>从好好吃饭导出的 JSON 备份恢复</small>
           </span>
           <ChevronRight size={16} />
         </button>
@@ -407,14 +407,14 @@ export function Profile({
         <summary>
           <span>
             <ShieldCheck size={17} />
-            关于食刻与免责声明
+            关于好好吃饭与免责声明
           </span>
           <ChevronDown size={16} />
         </summary>
         <div className="about-body">
           <p>
-            食刻 FoodKard 是一个个人饮食记录工具，帮助你了解每天的摄入、体重和营养结构。
-            {native ? ' 数据同步保存在你的食刻服务端，离线时本机保留缓存。' : ' 数据同步保存在食刻服务端，浏览器仅保留缓存。'}
+            好好吃饭是一个个人饮食记录工具，帮助你了解每天的摄入、体重和营养结构。
+            {native ? ' 数据同步保存在你的好好吃饭服务端，离线时本机保留缓存。' : ' 数据同步保存在好好吃饭服务端，浏览器仅保留缓存。'}
           </p>
           <p>
             所有热量与营养数据均为估算值，AI 识别结果可能存在偏差，不能替代医生或注册营养师的专业建议。
@@ -428,7 +428,7 @@ export function Profile({
         </div>
       </details>
 
-      <p className="brand-foot">食刻 · 每一餐都算数</p>
+      <p className="brand-foot">好好吃饭 · 每一餐都算数</p>
     </div>
   );
 }

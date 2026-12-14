@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.foodkard.app',
-  appName: '食刻',
+  appName: '好好吃饭',
   webDir: 'dist',
   backgroundColor: '#F3F6F1',
   server: {

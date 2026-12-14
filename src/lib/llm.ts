@@ -20,7 +20,7 @@ interface NativeConfig {
   apiKey: string;
 }
 
-const FOOD_PROMPT = `你是「食刻」App 的专业食物营养识别引擎。请分析用户上传的食物照片，识别其中所有可食用项目和饮品。
+const FOOD_PROMPT = `你是「好好吃饭」App 的专业食物营养识别引擎。请分析用户上传的食物照片，识别其中所有可食用项目和饮品。
 
 规则：
 1. 以中国常见食物的营养数据为基准，估算照片中每种食物可食部分的重量（克）。
@@ -317,7 +317,7 @@ async function callNativeCompletion(
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = aiSessionId();
-    headers['User-Agent'] = `FoodKard/1.1.2 (${Capacitor.getPlatform() === 'ios' ? 'iOS' : 'Android'})`;
+    headers['User-Agent'] = `HaoHaoChiFan/1.4.1 (${Capacitor.getPlatform() === 'ios' ? 'iOS' : 'Android'})`;
   }
 
   let response;

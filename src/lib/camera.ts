@@ -33,7 +33,7 @@ export async function pickFoodImage(source: 'camera' | 'photos'): Promise<Picked
     const message = error instanceof Error ? error.message : String(error);
     if (/cancel/i.test(message)) return null;
     if (/permission|denied/i.test(message)) {
-      throw new Error('没有相机或相册权限，请在系统设置里允许食刻访问');
+      throw new Error('没有相机或相册权限，请在系统设置里允许好好吃饭访问');
     }
     throw new Error(`无法获取照片：${message.slice(0, 120)}`);
   }

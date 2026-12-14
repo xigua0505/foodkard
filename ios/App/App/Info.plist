@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>食刻</string>
+        <string>好好吃饭</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -37,9 +37,9 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>食刻需要使用相机拍摄食物照片，用于 AI 识别和热量记录。</string>
+	<string>好好吃饭需要使用相机拍摄食物照片，用于 AI 识别和热量记录。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>食刻需要访问相册，选择食物照片进行 AI 识别。</string>
+	<string>好好吃饭需要访问相册，选择食物照片进行 AI 识别。</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

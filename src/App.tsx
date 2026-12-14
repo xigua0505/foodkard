@@ -222,7 +222,7 @@ export default function App() {
           />
         )}
       </div>
-      <p className="stage-footnote">食刻 · 为手机而生</p>
+      <p className="stage-footnote">好好吃饭 · 为手机而生</p>
     </div>
   );
 }

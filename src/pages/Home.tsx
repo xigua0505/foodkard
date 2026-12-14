@@ -296,7 +296,7 @@ export function Home({
         )}
       </section>
 
-      <p className="brand-foot">食刻 · 每一餐都算数</p>
+      <p className="brand-foot">好好吃饭 · 每一餐都算数</p>
     </div>
   );
 }

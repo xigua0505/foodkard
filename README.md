@@ -1,4 +1,4 @@
-# 食刻 FoodKard
+# 好好吃饭
 
 AI 拍照识别的每日热量与体重记录 App，Android / iOS 共用一套 React + Capacitor 代码。
 
@@ -10,7 +10,7 @@ AI 拍照识别的每日热量与体重记录 App，Android / iOS 共用一套 R
 - **All-in-server**：个人资料、饮食、体重和方案保存在服务端，App 本地保留离线缓存
 
 ```
-Android / iOS App ──HTTPS──▶ 食刻 API（18787）
+Android / iOS App ──HTTPS──▶ 好好吃饭 API（18787）
                               ├── 服务端调用 DeepSeek / 通义 / 智谱等视觉模型
                               └── users.json（用户数据，支持同步码多设备共享）
 ```
@@ -94,4 +94,4 @@ IOS.md               iOS 构建说明
 
 ## 版本
 
-`1.4.0`
+`1.4.1`
