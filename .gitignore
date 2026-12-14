@@ -8,6 +8,8 @@ android/keystore.properties
 android/app/foodkard-release.keystore
 *.apk
 *.aab
+*.ipa
+*.xcarchive
 deploy/data
 deploy/.env
 foodkard-ca.crt
