@@ -1,0 +1,23 @@
+{
+  "name": "好好吃饭",
+  "short_name": "好好吃饭",
+  "description": "记录每一餐的热量，AI 拍照识别食物，轻松管理体重。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F6F1",
+  "theme_color": "#F3F6F1",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
