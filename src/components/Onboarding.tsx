@@ -2,8 +2,14 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Dumbbell, Leaf, Sparkles, X } from 'lucide-react';
 import type { ActivityKey, GoalType, Profile, Sex } from '../types';
 import { useApp } from '../store/AppContext';
-import { ACTIVITY_META, GOAL_META, calcPlan, defaultTargetWeight } from '../lib/nutrition';
-import { formatMonthDay, todayISO } from '../lib/date';
+import {
+  ACTIVITY_META,
+  GOAL_META,
+  calcPlan,
+  defaultPeriodWeeks,
+  defaultTargetWeight,
+} from '../lib/nutrition';
+import { addDays, daysBetween, formatMonthDay, todayISO } from '../lib/date';
 import { DEFAULT_PROFILE } from '../lib/storage';
 import { useToast } from './Toast';
 
@@ -22,10 +28,31 @@ interface FormState {
   targetWeight: string;
   activity: ActivityKey;
   goal: GoalType;
-  pace: string;
+  weeks: string;
 }
 
 const STEP_TITLES = ['先认识一下你', '你想去哪里？', '你的专属方案'];
+
+function periodLabel(weeks: number): string {
+  if (weeks <= 0) return '—';
+  if (weeks < 8) return `${weeks} 周`;
+  const months = Math.round((weeks / 4.345) * 10) / 10;
+  return `约 ${months} 个月`;
+}
+
+function periodWeeksFor(goal: GoalType, baseWeight: number, targetWeight: number): string {
+  if (goal !== 'lose' && goal !== 'gain') return '0';
+  // 增肌速度天然比减脂慢，默认按 0.5% 体重/周估算。
+  const defaultPace = goal === 'gain' ? Math.max(0.2, baseWeight * 0.005) : 0;
+  return String(defaultPeriodWeeks(baseWeight, targetWeight, defaultPace));
+}
+
+function weeksUntil(targetDate?: string): number {
+  if (!targetDate) return 0;
+  const days = daysBetween(todayISO(), targetDate);
+  if (days < 7) return 0;
+  return Math.min(104, Math.max(1, Math.ceil(days / 7)));
+}
 
 export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
   const { data, currentWeight } = useApp();
@@ -33,47 +60,59 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
   const [step, setStep] = useState(0);
   const [error, setError] = useState('');
   const initial = data.profile;
+  const initialWeight = mode === 'edit' ? currentWeight : initial.startWeightKg;
+  const initialTargetWeight =
+    mode === 'edit'
+      ? initial.targetWeightKg
+      : defaultTargetWeight(initial.goal, initial.startWeightKg, initial.heightCm);
+  const initialWeeks =
+    initial.goal === 'lose' || initial.goal === 'gain'
+      ? weeksUntil(mode === 'edit' ? initial.targetDate : undefined) ||
+        (mode === 'edit' && initial.weeklyPaceKg > 0
+          ? defaultPeriodWeeks(initialWeight, initialTargetWeight, initial.weeklyPaceKg)
+          : Number(periodWeeksFor(initial.goal, initialWeight, initialTargetWeight)))
+      : 0;
   const [form, setForm] = useState<FormState>({
     name: mode === 'edit' ? initial.name : '',
     sex: initial.sex,
     age: String(initial.age),
     heightCm: String(initial.heightCm),
-    weight: String(mode === 'edit' ? currentWeight : initial.startWeightKg),
-    targetWeight: String(
-      mode === 'edit'
-        ? initial.targetWeightKg
-        : defaultTargetWeight(initial.goal, initial.startWeightKg, initial.heightCm),
-    ),
+    weight: String(initialWeight),
+    targetWeight: String(initialTargetWeight),
     activity: initial.activity,
     goal: initial.goal,
-    pace:
-      initial.weeklyPaceKg > 0
-        ? String(initial.weeklyPaceKg)
-        : initial.goal === 'lose' || initial.goal === 'gain'
-          ? '0.5'
-          : '0',
+    weeks: String(initialWeeks),
   });
   const [targetCustomized, setTargetCustomized] = useState(mode === 'edit');
+  const [periodCustomized, setPeriodCustomized] = useState(mode === 'edit');
 
   const planWeight = mode === 'edit' ? currentWeight : Number(form.weight) || 60;
-  const previewProfile = useMemo<Profile>(
-    () => ({
+  const previewProfile = useMemo<Profile>(() => {
+    const targetWeight =
+      Number(form.targetWeight) ||
+      defaultTargetWeight(form.goal, planWeight, Number(form.heightCm));
+    const weeks = Number(form.weeks) || 0;
+    const weeklyPaceKg =
+      (form.goal === 'lose' || form.goal === 'gain') && weeks > 0
+        ? Math.abs(targetWeight - planWeight) / weeks
+        : 0;
+    return {
       name: form.name.trim() || '小食',
       sex: form.sex,
       age: Number(form.age) || 28,
       heightCm: Number(form.heightCm) || 165,
       startWeightKg: planWeight,
-      targetWeightKg:
-        Number(form.targetWeight) ||
-        defaultTargetWeight(form.goal, planWeight, Number(form.heightCm)),
+      targetWeightKg: targetWeight,
       activity: form.activity,
       goal: form.goal,
-      weeklyPaceKg:
-        Number(form.pace) || (form.goal === 'lose' || form.goal === 'gain' ? 0.5 : 0),
+      weeklyPaceKg,
+      targetDate:
+        (form.goal === 'lose' || form.goal === 'gain') && weeks > 0
+          ? addDays(todayISO(), weeks * 7)
+          : undefined,
       createdAt: mode === 'edit' ? initial.createdAt : todayISO(),
-    }),
-    [form, planWeight, mode, initial.createdAt],
-  );
+    };
+  }, [form, planWeight, mode, initial.createdAt]);
   const plan = useMemo(() => calcPlan(previewProfile, planWeight), [previewProfile, planWeight]);
   const estimatedDate = plan.goalDate;
 
@@ -85,12 +124,13 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
   function updateWeight(value: string) {
     setForm((previous) => {
       const next = { ...previous, weight: value };
-      if (!targetCustomized) {
-        const base = Number(value) || DEFAULT_PROFILE.startWeightKg;
-        next.targetWeight = String(
-          defaultTargetWeight(previous.goal, base, Number(previous.heightCm)),
-        );
-      }
+      const base = Number(value) || DEFAULT_PROFILE.startWeightKg;
+      const target = targetCustomized
+        ? Number(previous.targetWeight) ||
+          defaultTargetWeight(previous.goal, base, Number(previous.heightCm))
+        : defaultTargetWeight(previous.goal, base, Number(previous.heightCm));
+      if (!targetCustomized) next.targetWeight = String(target);
+      if (!periodCustomized) next.weeks = periodWeeksFor(previous.goal, base, target);
       return next;
     });
     setError('');
@@ -99,12 +139,13 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
   function updateHeight(value: string) {
     setForm((previous) => {
       const next = { ...previous, heightCm: value };
-      if (!targetCustomized) {
-        const base = Number(previous.weight) || DEFAULT_PROFILE.startWeightKg;
-        next.targetWeight = String(
-          defaultTargetWeight(previous.goal, base, Number(value)),
-        );
-      }
+      const base = Number(previous.weight) || DEFAULT_PROFILE.startWeightKg;
+      const target = targetCustomized
+        ? Number(previous.targetWeight) ||
+          defaultTargetWeight(previous.goal, base, Number(value))
+        : defaultTargetWeight(previous.goal, base, Number(value));
+      if (!targetCustomized) next.targetWeight = String(target);
+      if (!periodCustomized) next.weeks = periodWeeksFor(previous.goal, base, target);
       return next;
     });
     setError('');
@@ -112,18 +153,33 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
 
   function updateTarget(value: string) {
     setTargetCustomized(true);
-    update('targetWeight', value);
+    setForm((previous) => {
+      const next = { ...previous, targetWeight: value };
+      if (!periodCustomized) {
+        const base = Number(previous.weight) || DEFAULT_PROFILE.startWeightKg;
+        const target = Number(value) || Number(previous.targetWeight) || base;
+        next.weeks = periodWeeksFor(previous.goal, base, target);
+      }
+      return next;
+    });
+    setError('');
+  }
+
+  function selectPeriod(weeks: number) {
+    setPeriodCustomized(true);
+    update('weeks', String(weeks));
   }
 
   function changeGoal(goal: GoalType) {
     const base = Number(form.weight) || 60;
     const target = defaultTargetWeight(goal, base, Number(form.heightCm));
     setTargetCustomized(false);
+    setPeriodCustomized(false);
     setForm((previous) => ({
       ...previous,
       goal,
       targetWeight: String(target),
-      pace: goal === 'maintain' || goal === 'recomp' ? '0' : previous.pace === '0' ? '0.5' : previous.pace,
+      weeks: periodWeeksFor(goal, base, target),
     }));
     setError('');
   }
@@ -146,6 +202,13 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       if (form.goal === 'lose' && target >= base) return '减脂的目标体重需要低于当前体重';
       if (form.goal === 'recomp' && target >= base) return '减脂+增肌的目标体重需要略低于当前体重';
       if (form.goal === 'gain' && target <= base) return '增肌的目标体重需要高于当前体重';
+      const weeks = Number(form.weeks);
+      if (
+        (form.goal === 'lose' || form.goal === 'gain') &&
+        (!Number.isFinite(weeks) || weeks < 1 || weeks > 104)
+      ) {
+        return '请选择 1–104 周的目标周期';
+      }
       return null;
     }
     return null;
@@ -180,18 +243,49 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
     const targetWeight =
       Number(form.targetWeight) ||
       defaultTargetWeight(form.goal, startWeight, Number(form.heightCm));
+    const weeks =
+      Number(form.weeks) ||
+      Number(periodWeeksFor(form.goal, startWeight, targetWeight));
     const profile: Profile = {
       ...DEFAULT_PROFILE,
       startWeightKg: startWeight,
       targetWeightKg: targetWeight,
       goal: form.goal,
+      weeklyPaceKg:
+        (form.goal === 'lose' || form.goal === 'gain') && weeks > 0
+          ? Math.abs(targetWeight - startWeight) / weeks
+          : 0,
+      targetDate:
+        (form.goal === 'lose' || form.goal === 'gain') && weeks > 0
+          ? addDays(todayISO(), weeks * 7)
+          : undefined,
       createdAt: todayISO(),
     };
     onComplete(profile);
   }
 
-  const weightForTarget = mode === 'edit' ? currentWeight : Number(form.weight) || 60;
-  const targetGap = Math.abs(weightForTarget - (Number(form.targetWeight) || weightForTarget));
+  const weightForTarget = planWeight;
+  const targetWeightValue = Number(form.targetWeight) || weightForTarget;
+  const targetGap = Math.abs(weightForTarget - targetWeightValue);
+  const selectedWeeks = Number(form.weeks) || 0;
+  const actualWeeks = plan.goalDate
+    ? Math.max(1, Math.ceil(daysBetween(todayISO(), plan.goalDate) / 7))
+    : 0;
+  const periodTooTight =
+    selectedWeeks > 0 && actualWeeks > selectedWeeks + 1;
+  const periodOptions =
+    (form.goal === 'lose' || form.goal === 'gain') && targetGap >= 0.1
+      ? [
+          { key: 'steady', title: '稳健', ratio: 0.005 },
+          { key: 'standard', title: '标准', ratio: 0.0075 },
+          { key: 'challenge', title: '挑战', ratio: 0.01 },
+        ].map((option) => {
+          const nominalPace = Math.max(0.2, weightForTarget * option.ratio);
+          const weeks = Math.max(1, Math.ceil(targetGap / nominalPace));
+          const pace = targetGap / weeks;
+          return { ...option, weeks, pace };
+        })
+      : [];
 
   return (
     <div className="onboarding-layer" role="dialog" aria-modal="true" aria-label={mode === 'edit' ? '编辑方案' : '设置你的方案'}>
@@ -408,35 +502,54 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
 
                 {(form.goal === 'lose' || form.goal === 'gain') && (
                   <div className="ob-block">
-                    <span className="input-label">{form.goal === 'gain' ? '增重节奏' : '减重节奏'}</span>
+                    <span className="input-label">
+                      目标周期
+                      {selectedWeeks > 0 ? ` · 当前约 ${selectedWeeks} 周` : ''}
+                    </span>
                     <div className="pace-list">
-                      {[
-                        { value: '0.25', title: '轻松', hint: '每周 0.25 kg · 容易坚持' },
-                        { value: '0.5', title: '标准', hint: '每周 0.5 kg · 多数人推荐' },
-                        { value: '0.75', title: '积极', hint: '每周 0.75 kg · 需要更自律' },
-                      ].map((option) => (
-                        <button
-                          type="button"
-                          key={option.value}
-                          className={form.pace === option.value ? 'active' : ''}
-                          onClick={() => update('pace', option.value)}
-                        >
-                          <span>
-                            <strong>{option.title}</strong>
-                            <small>{option.hint}</small>
-                          </span>
-                          <i>{form.pace === option.value && <Check size={14} />}</i>
-                        </button>
-                      ))}
+                      {periodOptions.map((option) => {
+                        const active = selectedWeeks === option.weeks;
+                        return (
+                          <button
+                            type="button"
+                            key={option.key}
+                            className={active ? 'active' : ''}
+                            onClick={() => selectPeriod(option.weeks)}
+                          >
+                            <span>
+                              <strong>
+                                {option.title} · {periodLabel(option.weeks)}
+                              </strong>
+                              <small>
+                                每周约 {option.pace.toFixed(2)} kg · 按目标差距反推热量差
+                              </small>
+                            </span>
+                            <i>{active && <Check size={14} />}</i>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
 
                 {estimatedDate && (
                   <div className="eta-banner">
-                    <span className="eta-icon">🗓️</span>
+                    <span className="eta-icon">{periodTooTight ? '⚠️' : '🗓️'}</span>
                     <p>
-                      按这个节奏，预计在 <strong>{formatMonthDay(estimatedDate)}</strong> 左右接近目标。
+                      {periodTooTight ? (
+                        <>
+                          这个周期偏紧，按安全上限平均每天约{' '}
+                          <strong>{Math.abs(plan.calorieDelta)} 千卡</strong>热量差，
+                          预计需要约 <strong>{actualWeeks} 周</strong>，在{' '}
+                          <strong>{formatMonthDay(estimatedDate)}</strong> 左右接近目标。
+                        </>
+                      ) : (
+                        <>
+                          按这个周期，平均每天约{' '}
+                          <strong>{Math.abs(plan.calorieDelta)} 千卡</strong>热量差，
+                          预计在 <strong>{formatMonthDay(estimatedDate)}</strong> 左右接近目标。
+                        </>
+                      )}{' '}
                       每周称重看趋势，不追求每天的变化。
                     </p>
                   </div>
@@ -496,13 +609,33 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                     <strong>{previewProfile.targetWeightKg} kg</strong>
                   </div>
                   <div>
-                    <span>节奏</span>
+                    <span>预计周期</span>
                     <strong>
                       {form.goal === 'maintain'
                         ? '保持当前'
                         : form.goal === 'recomp'
-                          ? '温和热量缺口 · 高蛋白'
-                          : `每周约 ${Math.abs(plan.weeklyDelta).toFixed(1)} kg`}
+                          ? '体态改善中'
+                          : actualWeeks > 0 || selectedWeeks > 0
+                            ? `${actualWeeks || selectedWeeks} 周 · ${periodLabel(actualWeeks || selectedWeeks)}`
+                            : '—'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>每日热量差</span>
+                    <strong>
+                      {plan.calorieDelta === 0
+                        ? '维持消耗'
+                        : `${plan.calorieDelta < 0 ? '缺口' : '盈余'}约 ${Math.abs(plan.calorieDelta)} 千卡`}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>每周节奏</span>
+                    <strong>
+                      {form.goal === 'maintain'
+                        ? '保持当前'
+                        : form.goal === 'recomp'
+                          ? '温和缺口 · 高蛋白'
+                          : `约 ${Math.abs(plan.weeklyDelta).toFixed(2)} kg`}
                     </strong>
                   </div>
                   <div>
@@ -520,7 +653,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                 <div className="plan-note">
                   <Dumbbell size={16} />
                   <p>
-                    热量基于 Mifflin-St Jeor 公式估算，并对减脂/增肌幅度做了温和上限，未考虑疾病、孕期等特殊情况。
+                    热量差按当前体重、目标体重和目标周期反推，并设置安全上限，未考虑疾病、孕期等特殊情况。
                     目标体重默认按身高和健康 BMI 估算，可随时手动调整。App 会随体重变化自动更新方案。
                     {form.goal === 'recomp' && ' 减脂+增肌建议配合力量训练，体重变化不是唯一指标。'}
                   </p>

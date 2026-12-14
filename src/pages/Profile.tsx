@@ -229,13 +229,21 @@ export function Profile({
             <b>{formatKcal(plan.tdee)} 千卡</b>
           </div>
           <div>
-            <span>目标节奏</span>
+            <span>每周节奏</span>
             <b>
               {data.profile.goal === 'maintain'
                 ? '保持当前体重'
                 : data.profile.goal === 'recomp'
                   ? '温和热量缺口 · 高蛋白'
-                  : `${data.profile.goal === 'lose' ? '减脂' : '增肌'} · 每周约 ${Math.abs(plan.weeklyDelta).toFixed(1)} kg`}
+                  : `${data.profile.goal === 'lose' ? '减脂' : '增肌'} · 每周约 ${Math.abs(plan.weeklyDelta).toFixed(2)} kg`}
+            </b>
+          </div>
+          <div>
+            <span>每日热量差</span>
+            <b>
+              {plan.calorieDelta === 0
+                ? '维持消耗'
+                : `${plan.calorieDelta < 0 ? '缺口' : '盈余'}约 ${formatKcal(Math.abs(plan.calorieDelta))} 千卡`}
             </b>
           </div>
           <div>

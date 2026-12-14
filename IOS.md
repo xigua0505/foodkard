@@ -1,6 +1,6 @@
 # 好好吃饭 iOS 版构建说明
 
-当前仓库已经包含完整的 Capacitor iOS 工程，版本 `1.4.7`，Bundle ID 为 `com.foodkard.app`，支持 iOS 15+，仅面向 iPhone 竖屏。
+当前仓库已经包含完整的 Capacitor iOS 工程，版本 `1.4.8`，Bundle ID 为 `com.foodkard.app`，支持 iOS 15+，仅面向 iPhone 竖屏。
 
 ## 先说明构建限制
 

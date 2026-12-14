@@ -619,6 +619,7 @@
         ["目标", goalLabel(profile.goal)],
         ["活动量", activityLabel(profile.activity)],
         ["每周节奏", `${number(profile.weeklyPaceKg)} kg`],
+        ["目标日期", profile.targetDate || "—"],
         ["完成引导", data.onboarded ? "是" : "否"],
       ];
       const photoHtml = !payload.imagesEnabled

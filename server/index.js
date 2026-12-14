@@ -316,7 +316,7 @@ async function callChatCompletion(config, messages, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${config.apiKey}`,
-    'User-Agent': 'HaoHaoChiFan/1.4.5 (Server)',
+    'User-Agent': 'HaoHaoChiFan/1.4.8 (Server)',
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = AI_SESSION_ID;
@@ -538,6 +538,7 @@ function validateAppData(input) {
     throw new ApiError(413, '同步数据量过大');
   }
 
+  const targetDate = stringField(profileInput.targetDate, 10);
   const profile = {
     name: stringField(profileInput.name, 30) || '小食',
     sex: ['female', 'male'].includes(profileInput.sex) ? profileInput.sex : 'female',
@@ -552,6 +553,7 @@ function validateAppData(input) {
       ? profileInput.goal
       : 'lose',
     weeklyPaceKg: clampNumber(profileInput.weeklyPaceKg, 0, 2, 0.5),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(targetDate) ? { targetDate } : {}),
     createdAt: stringField(profileInput.createdAt, 10) || new Date().toISOString().slice(0, 10),
   };
 

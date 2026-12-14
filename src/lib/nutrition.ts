@@ -1,5 +1,5 @@
 import type { ActivityKey, Entry, Food, GoalType, Macro, Plan, Profile, WeightEntry, MealKey } from '../types';
-import { addDays, todayISO } from './date';
+import { addDays, daysBetween, todayISO } from './date';
 
 export const ACTIVITY_META: Record<ActivityKey, { label: string; short: string; factor: number; hint: string }> = {
   sedentary: { label: '久坐少动', short: '久坐', factor: 1.2, hint: '办公室工作，几乎不运动' },
@@ -49,15 +49,28 @@ export function calcPlan(profile: Profile, currentWeight: number): Plan {
   const bmi = heightM > 0 ? currentWeight / (heightM * heightM) : 0;
 
   let dailyKcal = tdee;
+  const remaining = Math.abs(currentWeight - profile.targetWeightKg);
 
-  // 减脂/增肌不再只按固定 7700 千卡计算，同时限制单日缺口/盈余占 TDEE 的比例，
-  // 避免小体重用户缺口过猛，或增肌阶段热量盈余过大。
+  // 有目标日期时，按“剩余体重差 / 剩余时间”反推每周节奏；
+  // 没有目标日期时沿用已保存的每周节奏。
+  let plannedPace = profile.weeklyPaceKg;
+  if (
+    (profile.goal === 'lose' || profile.goal === 'gain') &&
+    profile.targetDate &&
+    remaining > 0.05
+  ) {
+    const daysLeft = daysBetween(todayISO(), profile.targetDate);
+    if (daysLeft > 0) plannedPace = remaining / (daysLeft / 7);
+  }
+
+  // 热量差由目标体重、当前体重和达成周期反推出的每周节奏计算；
+  // 这里只保留安全上限，避免小体重用户缺口过猛，或增肌阶段盈余过大。
   if (profile.goal === 'lose') {
-    const desired = (profile.weeklyPaceKg * 7700) / 7;
-    dailyKcal = tdee - Math.min(desired, tdee * 0.2, 600);
+    const desired = (plannedPace * 7700) / 7;
+    dailyKcal = tdee - Math.min(desired, tdee * 0.3, 750);
   } else if (profile.goal === 'gain') {
-    const desired = (profile.weeklyPaceKg * 7700) / 7;
-    dailyKcal = tdee + Math.min(desired, tdee * 0.15, 400);
+    const desired = (plannedPace * 7700) / 7;
+    dailyKcal = tdee + Math.min(desired, tdee * 0.2, 500);
   } else if (profile.goal === 'recomp') {
     // 体脂偏高时给更明显的温和缺口；体重正常时接近维持热量。
     const deficit = Math.min(bmi >= 24 ? tdee * 0.12 : tdee * 0.05, 300);
@@ -91,9 +104,16 @@ export function calcPlan(profile: Profile, currentWeight: number): Plan {
   const movingTowardGoal =
     (profile.goal === 'lose' && weeklyDelta < -0.01) ||
     (profile.goal === 'gain' && weeklyDelta > 0.01);
-  if (movingTowardGoal && profile.weeklyPaceKg > 0) {
-    const remaining = Math.abs(currentWeight - profile.targetWeightKg);
-    if (remaining > 0.05) {
+  if (movingTowardGoal && remaining > 0.05) {
+    const targetDateInFuture =
+      !!profile.targetDate && daysBetween(todayISO(), profile.targetDate) > 0;
+    const onSchedule =
+      targetDateInFuture &&
+      plannedPace > 0 &&
+      Math.abs(weeklyDelta) >= plannedPace * 0.98;
+    if (onSchedule && profile.targetDate) {
+      goalDate = profile.targetDate;
+    } else {
       const weeks = Math.ceil(remaining / Math.abs(weeklyDelta));
       goalDate = addDays(todayISO(), weeks * 7);
     }
@@ -108,6 +128,7 @@ export function calcPlan(profile: Profile, currentWeight: number): Plan {
     fat,
     fiber,
     weeklyDelta,
+    calorieDelta: Math.round(dailyKcal - tdee),
     goalDate,
   };
 }
@@ -157,6 +178,25 @@ export function defaultTargetWeight(goal: GoalType, baseWeight: number, heightCm
   }
 
   return Math.min(300, Math.max(25, round1(raw)));
+}
+
+/**
+ * 根据目标差距生成默认达成周期（周）。
+ * 已有每周节奏时沿用；否则用约 0.75% 体重/周作为默认强度。
+ */
+export function defaultPeriodWeeks(
+  currentWeight: number,
+  targetWeight: number,
+  weeklyPaceKg = 0,
+): number {
+  const current =
+    Number.isFinite(currentWeight) && currentWeight > 0 ? currentWeight : 60;
+  const target = Number.isFinite(targetWeight) && targetWeight > 0 ? targetWeight : current;
+  const gap = Math.abs(target - current);
+  if (gap < 0.1) return 0;
+  const pace =
+    weeklyPaceKg > 0.01 ? weeklyPaceKg : Math.max(0.2, current * 0.0075);
+  return Math.min(104, Math.max(1, Math.ceil(gap / pace)));
 }
 
 export function sumEntries(entries: Entry[]): Macro {

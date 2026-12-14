@@ -47,6 +47,8 @@ export interface Profile {
   activity: ActivityKey;
   goal: GoalType;
   weeklyPaceKg: number;
+  /** 期望达成日期（ISO），用于按达成周期反推热量缺口。 */
+  targetDate?: string;
   createdAt: string;
 }
 
@@ -98,6 +100,8 @@ export interface Plan {
   fat: number;
   fiber: number;
   weeklyDelta: number;
+  /** 每日摄入与日常消耗的差值：负数表示缺口，正数表示盈余。 */
+  calorieDelta: number;
   goalDate: string | null;
 }
 
