@@ -7,6 +7,7 @@ import 'dotenv/config';
 import sharp from 'sharp';
 import { createDeviceAuth, safeTokenEqual } from './device-auth.js';
 import { UsageStore } from './usage-store.js';
+import { UserStore, UserStoreError } from './user-store.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -15,6 +16,7 @@ const DATA_DIR = process.env.DATA_DIR
   : path.join(ROOT, '.data');
 const CONFIG_PATH = path.join(DATA_DIR, 'llm-config.json');
 const USAGE_PATH = path.join(DATA_DIR, 'usage.json');
+const USERS_PATH = path.join(DATA_DIR, 'users.json');
 const DEVICE_SECRET_PATH = path.join(DATA_DIR, 'device-secret');
 
 const PORT = Number(process.env.PORT || 18787);
@@ -24,7 +26,6 @@ const FREE_MONTHLY_LIMIT = intEnv('FREE_MONTHLY_LIMIT', 200);
 const IP_DAILY_LIMIT = intEnv('IP_DAILY_LIMIT', 60);
 const USAGE_KEEP_IMAGES = /^(1|true|yes)$/i.test(String(process.env.USAGE_KEEP_IMAGES || ''));
 const USAGE_IMAGE_DAYS = intEnv('USAGE_IMAGE_DAYS', 7);
-const USAGE_IMAGE_LIMIT = intEnv('USAGE_IMAGE_LIMIT', 12);
 const USAGE_IMAGE_DIR = path.join(DATA_DIR, 'usage-images');
 const TRUST_PROXY = /^(1|true|yes)$/i.test(String(process.env.TRUST_PROXY || ''));
 
@@ -37,9 +38,10 @@ const usage = new UsageStore({
   ipDailyLimit: IP_DAILY_LIMIT,
   imageDir: USAGE_KEEP_IMAGES ? USAGE_IMAGE_DIR : '',
   imageRetentionDays: USAGE_IMAGE_DAYS,
-  imageLimit: USAGE_IMAGE_LIMIT,
 });
 await usage.init();
+const users = new UserStore({ filePath: USERS_PATH });
+await users.init();
 
 const app = express();
 app.disable('x-powered-by');
@@ -86,10 +88,6 @@ const AI_SESSION_ID = randomUUID();
 function intEnv(name, fallback) {
   const value = Number(process.env[name]);
   return Number.isFinite(value) && value > 0 ? Math.round(value) : fallback;
-}
-
-function stringField(value, maxLength = 80) {
-  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
 
 async function loadDeviceSecret() {
@@ -140,6 +138,7 @@ function requireDevice(req, res, next) {
     return;
   }
   req.deviceId = login.deviceId;
+  req.userId = login.userId;
   next();
 }
 
@@ -303,7 +302,7 @@ async function callChatCompletion(config, messages, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${config.apiKey}`,
-    'User-Agent': 'FoodKard/1.3.4 (Server)',
+    'User-Agent': 'FoodKard/1.4.0 (Server)',
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = AI_SESSION_ID;
@@ -482,6 +481,120 @@ async function makeUsageThumbnail(image) {
     .toBuffer();
 }
 
+// ── 用户数据校验 ─────────────────────────────────────────
+
+function stringField(value, maxLength) {
+  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+}
+
+function clampNumber(value, min, max, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+}
+
+function timestampField(value, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : fallback;
+}
+
+function sanitizeTombstones(value) {
+  const result = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return result;
+  let count = 0;
+  for (const [id, timestamp] of Object.entries(value)) {
+    if (count >= 20_000) break;
+    if (typeof id !== 'string' || !id || id.length > 80 || !Number.isFinite(Number(timestamp))) continue;
+    result[id] = Number(timestamp);
+    count += 1;
+  }
+  return result;
+}
+
+function validateAppData(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new ApiError(400, '同步数据格式不正确');
+  }
+  const profileInput = input.profile;
+  if (!profileInput || typeof profileInput !== 'object' || Array.isArray(profileInput)) {
+    throw new ApiError(400, '同步数据缺少个人资料');
+  }
+  const entriesInput = Array.isArray(input.entries) ? input.entries : [];
+  const weightsInput = Array.isArray(input.weights) ? input.weights : [];
+  if (entriesInput.length > 20_000 || weightsInput.length > 20_000) {
+    throw new ApiError(413, '同步数据量过大');
+  }
+
+  const profile = {
+    name: stringField(profileInput.name, 30) || '小食',
+    sex: ['female', 'male'].includes(profileInput.sex) ? profileInput.sex : 'female',
+    age: Math.round(clampNumber(profileInput.age, 10, 100, 28)),
+    heightCm: Math.round(clampNumber(profileInput.heightCm, 120, 220, 165)),
+    startWeightKg: clampNumber(profileInput.startWeightKg, 25, 300, 60),
+    targetWeightKg: clampNumber(profileInput.targetWeightKg, 25, 300, 55),
+    activity: ['sedentary', 'light', 'moderate', 'active'].includes(profileInput.activity)
+      ? profileInput.activity
+      : 'light',
+    goal: ['lose', 'maintain', 'gain'].includes(profileInput.goal) ? profileInput.goal : 'lose',
+    weeklyPaceKg: clampNumber(profileInput.weeklyPaceKg, 0, 2, 0.5),
+    createdAt: stringField(profileInput.createdAt, 10) || new Date().toISOString().slice(0, 10),
+  };
+
+  const entries = entriesInput
+    .map((entry) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
+      const id = stringField(entry.id, 80);
+      const date = stringField(entry.date, 10);
+      const name = stringField(entry.name, 40);
+      if (!id || !date || !name) return null;
+      const result = {
+        id,
+        date,
+        meal: ['breakfast', 'lunch', 'dinner', 'snack'].includes(entry.meal) ? entry.meal : 'snack',
+        name,
+        emoji: stringField(entry.emoji, 8) || '🍽️',
+        grams: Math.round(clampNumber(entry.grams, 1, 5000, 100)),
+        kcal: Math.round(clampNumber(entry.kcal, 0, 20_000, 0)),
+        protein: clampNumber(entry.protein, 0, 2000, 0),
+        carbs: clampNumber(entry.carbs, 0, 2000, 0),
+        fat: clampNumber(entry.fat, 0, 2000, 0),
+        source: ['db', 'ai', 'manual'].includes(entry.source) ? entry.source : 'manual',
+        createdAt: timestampField(entry.createdAt, Date.now()),
+      };
+      if (entry.foodId) result.foodId = stringField(entry.foodId, 80);
+      if (Number.isFinite(Number(entry.updatedAt))) result.updatedAt = Number(entry.updatedAt);
+      return result;
+    })
+    .filter(Boolean);
+
+  const weights = weightsInput
+    .map((weight) => {
+      if (!weight || typeof weight !== 'object' || Array.isArray(weight)) return null;
+      const id = stringField(weight.id, 80);
+      const date = stringField(weight.date, 10);
+      if (!id || !date) return null;
+      const result = {
+        id,
+        date,
+        kg: clampNumber(weight.kg, 20, 500, 60),
+        createdAt: timestampField(weight.createdAt, Date.now()),
+      };
+      if (Number.isFinite(Number(weight.updatedAt))) result.updatedAt = Number(weight.updatedAt);
+      return result;
+    })
+    .filter(Boolean);
+
+  return {
+    version: 1,
+    onboarded: Boolean(input.onboarded),
+    profile,
+    profileUpdatedAt: timestampField(input.profileUpdatedAt, 0),
+    entries,
+    weights,
+    deletedEntries: sanitizeTombstones(input.deletedEntries),
+    deletedWeights: sanitizeTombstones(input.deletedWeights),
+  };
+}
+
 // ── 路由 ─────────────────────────────────────────────────
 
 app.get('/health', (_req, res) => {
@@ -510,20 +623,30 @@ app.post(
       ? req.body.platform
       : 'unknown';
     const appVersion = String(req.body?.appVersion || '').slice(0, 40);
+    const syncCode = String(req.body?.syncCode || '').slice(0, 30);
     const deviceMeta = {
       platform,
       appVersion,
       manufacturer: stringField(req.body?.deviceManufacturer, 40),
       model: stringField(req.body?.deviceModel, 40),
       osVersion: stringField(req.body?.osVersion, 30),
+      syncCode,
     };
     const ipHash = hashIp(ip);
 
+    const registered = await users.registerDevice(deviceId, deviceMeta);
     const quota = await usage.registerDevice(deviceId, { ...deviceMeta, ipHash });
-    const token = deviceAuth.issue(deviceId);
+    const token = deviceAuth.issue(deviceId, registered.user.userId);
 
-    // userId 仅用于兼容尚未升级的旧版 App，不写入服务端，也不代表用户数据。
-    res.json({ token, deviceId, userId: deviceId, quota });
+    res.json({
+      token,
+      deviceId,
+      userId: registered.user.userId,
+      syncCode: registered.user.syncCode,
+      joined: registered.joined,
+      hasData: registered.hasData,
+      quota,
+    });
   }),
 );
 
@@ -634,7 +757,7 @@ app.post(
         latencyMs: Date.now() - startedAt,
       });
       if (usageThumbnail) {
-        await usage.storeImage(req.deviceId, usageThumbnail, { success: true });
+        await usage.storeImage(req.deviceId, usageThumbnail, { success: true, userId: req.userId });
       }
 
       res.json({
@@ -650,14 +773,79 @@ app.post(
         latencyMs: Date.now() - startedAt,
       });
       if (usageThumbnail) {
-        await usage.storeImage(req.deviceId, usageThumbnail, { success: false });
+        await usage.storeImage(req.deviceId, usageThumbnail, { success: false, userId: req.userId });
       }
       throw error;
     }
   }),
 );
 
+// ── 数据同步 ─────────────────────────────────────────────
+
+app.get(
+  '/api/sync',
+  requireDevice,
+  wrap(async (req, res) => {
+    const remote = users.getData(req.userId);
+    res.set('Cache-Control', 'no-store');
+    res.json(remote);
+  }),
+);
+
+app.put(
+  '/api/sync',
+  requireDevice,
+  wrap(async (req, res) => {
+    const ip = clientIp(req);
+    enforceRateLimit([
+      { result: checkRateLimit(`sync:${req.userId}`, 60, 60 * 1000) },
+      { result: checkRateLimit(`sync-ip:${ip}`, 120, 60 * 1000) },
+    ]);
+
+    const data = validateAppData(req.body?.data);
+    const replace = Boolean(req.body?.replace);
+    const saved = await users.saveData(req.userId, data, { replace });
+    res.set('Cache-Control', 'no-store');
+    res.json(saved);
+  }),
+);
+
 // ── 管理接口（根路径，不使用 /admin）──────────────────────
+
+app.get('/users', requireAdmin, (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const userList = users.listUsers().map((user) => ({
+    ...user,
+    photos: usage.countUserImages(user.userId, user.deviceIds),
+  }));
+  res.json({
+    users: userList,
+    imagesEnabled: usage.imagesEnabled,
+    imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
+    limits: {
+      daily: FREE_DAILY_LIMIT,
+      monthly: FREE_MONTHLY_LIMIT,
+      ipDaily: IP_DAILY_LIMIT,
+    },
+  });
+});
+
+app.get(
+  '/users/:userId',
+  requireAdmin,
+  wrap(async (req, res) => {
+    const user = users.get(req.params.userId);
+    const payload = users.getData(req.params.userId);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      ...payload,
+      devices: Array.isArray(user?.devices) ? [...user.devices] : [],
+      photos: usage.listUserImages(req.params.userId, user?.devices || []),
+      imagesEnabled: usage.imagesEnabled,
+      imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
+    });
+  }),
+);
 
 app.get(
   '/config',
@@ -698,13 +886,15 @@ app.delete(
 
 app.get('/usage', requireAdmin, (_req, res) => {
   res.set('Cache-Control', 'no-store');
-  const devices = usage.listDevices();
+  const devices = usage.listDevices().map((device) => ({
+    ...device,
+    account: users.describeDevice(device.id),
+  }));
   res.json({
     ...usage.stats(),
     devices,
     imagesEnabled: usage.imagesEnabled,
     imageRetentionDays: usage.imagesEnabled ? usage.imageRetentionDays : 0,
-    imageLimit: usage.imageLimit,
     limits: {
       daily: FREE_DAILY_LIMIT,
       monthly: FREE_MONTHLY_LIMIT,
@@ -759,7 +949,7 @@ app.use((_req, res) => {
 
 app.use((error, _req, res, _next) => {
   const status =
-    error instanceof ApiError ? error.status : 500;
+    error instanceof ApiError ? error.status : error instanceof UserStoreError ? error.status : 500;
   if (status >= 500 && !(error instanceof ApiError)) {
     console.error('[server]', error);
   }
@@ -771,7 +961,7 @@ app.use((error, _req, res, _next) => {
 app.listen(PORT, () => {
   console.log(`\n  🥗 食刻 FoodKard · 托管 AI API  http://localhost:${PORT}`);
   console.log('  API-only：不提供 Web 前端');
-  console.log(`  数据目录：${DATA_DIR}（匿名用量 usage.json）`);
+  console.log(`  数据目录：${DATA_DIR}（用户数据 users.json）`);
   console.log(
     `  免费额度：${FREE_DAILY_LIMIT}/天 · ${FREE_MONTHLY_LIMIT}/月 · IP ${IP_DAILY_LIMIT}/天`,
   );

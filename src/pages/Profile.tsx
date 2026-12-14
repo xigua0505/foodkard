@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import {
   ChevronDown,
   ChevronRight,
+  Cloud,
   Download,
   Flame,
   Leaf,
@@ -28,6 +29,7 @@ interface ProfilePageProps {
   onEditPlan: () => void;
   onOpenAIConfig: () => void;
   onOpenWeight: () => void;
+  onOpenSync: () => void;
   onGoHome: () => void;
 }
 
@@ -36,9 +38,10 @@ export function Profile({
   onEditPlan,
   onOpenAIConfig,
   onOpenWeight,
+  onOpenSync,
   onGoHome,
 }: ProfilePageProps) {
-  const { data, plan, currentWeight, replaceData, loadDemo, clearRecords } = useApp();
+  const { data, plan, currentWeight, replaceData, loadDemo, clearRecords, sync } = useApp();
   const { show } = useToast();
   const fixedServer = hasFixedServer();
   const [llm, setLlm] = useState<LlmConfigInfo | null>(null);
@@ -268,6 +271,45 @@ export function Profile({
         </span>
         <ChevronRight size={17} className="row-chevron" />
       </button>
+
+      <section className="card sync-card">
+        <div className="sync-card-head">
+          <span className="sync-card-icon">
+            <Cloud size={19} />
+          </span>
+          <div className="sync-card-copy">
+            <strong>数据同步</strong>
+            <p>
+              {sync.status === 'synced'
+                ? '数据已同步到服务端'
+                : sync.status === 'syncing'
+                  ? '正在同步到服务端…'
+                  : sync.status === 'checking'
+                    ? '正在连接服务端…'
+                    : sync.status === 'local'
+                      ? '仅保存在本机'
+                      : '同步失败'}
+              {sync.message ? ` · ${sync.message}` : ''}
+            </p>
+          </div>
+          <button type="button" className="text-btn" onClick={onOpenSync}>
+            管理
+            <ChevronRight size={15} />
+          </button>
+        </div>
+        {sync.code && (
+          <div className="sync-card-code">
+            <span>同步码</span>
+            <code>{sync.code.replace(/(.{4})/g, '$1 ').trim()}</code>
+          </div>
+        )}
+        <div className="sync-card-foot">
+          <span>最近同步：{sync.lastSyncedAt ? new Date(sync.lastSyncedAt).toLocaleString('zh-CN', { hour12: false }) : '尚未同步'}</span>
+          <button type="button" className="sync-mini-btn" onClick={onOpenSync}>
+            查看同步设置
+          </button>
+        </div>
+      </section>
 
       <div className="profile-section-head">
         <h2>记录概览</h2>

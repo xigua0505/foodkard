@@ -1,14 +1,16 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { Device } from '@capacitor/device';
 import { Preferences } from '@capacitor/preferences';
-import type { AiMode, AiQuota, AiResult } from '../types';
+import type { AiMode, AiQuota, AiResult, AppData } from '../types';
 
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 
 const MODE_KEY = 'foodkard.ai.mode.v2';
 const SERVER_KEY = 'foodkard.ai.server.v2';
 const DEVICE_ID_KEY = 'foodkard.device.id.v1';
 const TOKEN_KEY = 'foodkard.device.token.v1';
+const USER_ID_KEY = 'foodkard.user.id.v1';
+const SYNC_CODE_KEY = 'foodkard.sync.code.v1';
 const DEVICE_META_VERSION_KEY = 'foodkard.device.meta.version.v1';
 const BYOK_KEY = 'foodkard.llm.config.v1';
 const BYOK_FALLBACK_KEY = 'foodkard.llm.config.fallback';
@@ -103,6 +105,10 @@ export function invalidateManagedStatus(): void {
 interface DeviceSession {
   token: string;
   deviceId: string;
+  userId: string;
+  syncCode: string;
+  hasData: boolean;
+  joined: boolean;
   quota?: AiQuota;
 }
 
@@ -163,6 +169,8 @@ export async function saveServerUrl(input: string): Promise<string> {
   const previous = await getServerUrl();
   if (next !== previous) {
     await removeStore(TOKEN_KEY);
+    await removeStore(USER_ID_KEY);
+    await removeStore(SYNC_CODE_KEY);
   }
   managedStatusCache = null;
   registerBlockedUntil = 0;
@@ -203,6 +211,14 @@ async function getDeviceId(): Promise<string> {
 
 async function getDeviceToken(): Promise<string | null> {
   return readStore(TOKEN_KEY);
+}
+
+export async function getSyncCode(): Promise<string | null> {
+  return readStore(SYNC_CODE_KEY);
+}
+
+export async function getUserId(): Promise<string | null> {
+  return readStore(USER_ID_KEY);
 }
 
 interface DeviceMeta {
@@ -257,7 +273,7 @@ async function getDeviceMeta(): Promise<DeviceMeta> {
   };
 }
 
-async function registerDevice(): Promise<DeviceSession> {
+async function registerDevice(syncCode = ''): Promise<DeviceSession> {
   if (nativePlatform() && !(await getServerUrl())) {
     throw new ManagedError(0, '尚未配置托管服务地址，请到 AI 设置里填写');
   }
@@ -269,6 +285,10 @@ async function registerDevice(): Promise<DeviceSession> {
   let payload: {
     token: string;
     deviceId: string;
+    userId: string;
+    syncCode: string;
+    joined?: boolean;
+    hasData?: boolean;
     quota?: AiQuota;
   };
   try {
@@ -281,6 +301,7 @@ async function registerDevice(): Promise<DeviceSession> {
         deviceModel: deviceMeta.model || undefined,
         deviceManufacturer: deviceMeta.manufacturer || undefined,
         osVersion: deviceMeta.osVersion || undefined,
+        syncCode: syncCode || undefined,
       },
       auth: false,
       retryAuth: false,
@@ -291,14 +312,20 @@ async function registerDevice(): Promise<DeviceSession> {
     }
     throw error;
   }
-  if (!payload?.token) throw new ManagedError(500, '服务端没有返回设备令牌');
+  if (!payload?.token || !payload.userId) throw new ManagedError(500, '服务端没有返回用户令牌');
   registerBlockedUntil = 0;
   await writeStore(TOKEN_KEY, payload.token);
+  await writeStore(USER_ID_KEY, payload.userId);
+  await writeStore(SYNC_CODE_KEY, payload.syncCode || '');
   await writeStore(DEVICE_META_VERSION_KEY, APP_VERSION);
   reportedDeviceMetaVersion = APP_VERSION;
   return {
     token: payload.token,
     deviceId: payload.deviceId || deviceId,
+    userId: payload.userId,
+    syncCode: payload.syncCode || '',
+    hasData: Boolean(payload.hasData),
+    joined: Boolean(payload.joined),
     quota: payload.quota,
   };
 }
@@ -307,7 +334,8 @@ export async function ensureManagedSession(): Promise<DeviceSession> {
   if (sessionPromise) return sessionPromise;
   sessionPromise = (async () => {
     const token = await getDeviceToken();
-    if (token) {
+    const userId = await getUserId();
+    if (token && userId) {
       const metaVersion = reportedDeviceMetaVersion || (await readStore(DEVICE_META_VERSION_KEY)) || '';
       if (metaVersion !== APP_VERSION) {
         try {
@@ -316,7 +344,14 @@ export async function ensureManagedSession(): Promise<DeviceSession> {
           // 设备信息上报失败不影响已有令牌，下次启动再试。
         }
       }
-      return { token, deviceId: await getDeviceId() };
+      return {
+        token,
+        deviceId: await getDeviceId(),
+        userId,
+        syncCode: (await getSyncCode()) || '',
+        hasData: true,
+        joined: false,
+      };
     }
     return registerDevice();
   })();
@@ -329,6 +364,12 @@ export async function ensureManagedSession(): Promise<DeviceSession> {
 
 async function ensureSession(): Promise<DeviceSession> {
   return ensureManagedSession();
+}
+
+export async function joinWithSyncCode(code: string): Promise<DeviceSession> {
+  const normalized = String(code || '').trim();
+  if (!normalized) throw new ManagedError(400, '请输入同步码');
+  return registerDevice(normalized);
 }
 
 interface RequestOptions {
@@ -509,4 +550,30 @@ export async function testManagedConnection(): Promise<{ message: string; latenc
 
 export async function refreshManagedQuota(): Promise<ManagedStatus> {
   return getManagedStatus(true);
+}
+
+
+export interface RemoteSyncData {
+  userId: string;
+  syncCode: string;
+  revision: number;
+  updatedAt: string | null;
+  data: AppData | null;
+}
+
+export async function loadRemoteData(): Promise<RemoteSyncData> {
+  await ensureManagedSession();
+  return requestJson<RemoteSyncData>('/api/sync', { timeoutMs: 30_000 });
+}
+
+export async function saveRemoteData(
+  data: AppData,
+  options: { replace?: boolean } = {},
+): Promise<{ data: AppData; revision: number; updatedAt: string }> {
+  await ensureManagedSession();
+  return requestJson('/api/sync', {
+    method: 'PUT',
+    body: { data, replace: Boolean(options.replace) },
+    timeoutMs: 30_000,
+  });
 }

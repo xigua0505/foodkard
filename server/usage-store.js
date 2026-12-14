@@ -37,11 +37,11 @@ function addCounts(target, outcome) {
 }
 
 /**
- * 单实例设备用量存储。默认只包含随机设备 ID、机型、平台、次数和耗时，
- * 不保存照片、备注、食物名称或任何账号信息。
+ * 单实例设备用量存储，保存随机设备 ID、机型、平台、次数、耗时和管理员备注。
+ * 不保存食物名称或任何账号信息。
  *
  * 如果显式配置 imageDir，会额外保存识别照片的小尺寸缩略图，用于管理员
- * 排查异常调用。缩略图默认保留 7 天、每台设备最多 12 张，仅管理员可读。
+ * 排查异常调用。缩略图默认保留 7 天，不限制数量，仅管理员可读。
  * 多实例部署时应替换为 Postgres/Redis + 对象存储。
  */
 export class UsageStore {
@@ -52,7 +52,6 @@ export class UsageStore {
     ipDailyLimit,
     imageDir = '',
     imageRetentionDays = 7,
-    imageLimit = 12,
   }) {
     this.filePath = filePath;
     this.dailyLimit = dailyLimit;
@@ -61,7 +60,6 @@ export class UsageStore {
     this.imageDir = imageDir ? path.resolve(imageDir) : '';
     this.imagesEnabled = Boolean(this.imageDir);
     this.imageRetentionDays = Math.min(30, Math.max(1, Math.round(Number(imageRetentionDays) || 7)));
-    this.imageLimit = Math.min(40, Math.max(1, Math.round(Number(imageLimit) || 12)));
     this.data = emptyData();
     this.writeChain = Promise.resolve();
   }
@@ -198,10 +196,6 @@ export class UsageStore {
       kept.push(image);
     }
     kept.sort((left, right) => String(left.at).localeCompare(String(right.at)));
-    while (kept.length > this.imageLimit) {
-      const removed = kept.shift();
-      this.removeImageFile(deviceId, removed?.id);
-    }
     device.images = kept;
   }
 
@@ -275,8 +269,17 @@ export class UsageStore {
   }
 
   async deleteDevice(deviceId) {
-    if (!this.data.devices[deviceId]) return false;
+    const device = this.data.devices[deviceId];
+    if (!device) return false;
+    for (const image of Array.isArray(device.images) ? device.images : []) {
+      this.removeImageFile(deviceId, image?.id);
+    }
     delete this.data.devices[deviceId];
+    if (this.imagesEnabled && /^[A-Za-z0-9_-]{16,80}$/.test(String(deviceId))) {
+      void fsp
+        .rm(path.join(this.imageDir, deviceId), { recursive: true, force: true })
+        .catch(() => undefined);
+    }
     await this.save();
     return true;
   }
