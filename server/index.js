@@ -299,7 +299,7 @@ async function callChatCompletion(config, messages, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${config.apiKey}`,
-    'User-Agent': 'FoodKard/1.3.1 (Server)',
+    'User-Agent': 'FoodKard/1.3.2 (Server)',
   };
   if (isOpenCodeEndpoint(config.baseUrl)) {
     headers['x-opencode-session'] = AI_SESSION_ID;

@@ -87,6 +87,7 @@
     tbody tr:hover { background: #fafcf9; }
     code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 11px; background: #f0f5ee; border-radius: 5px; padding: 2px 5px; color: #355f49; }
     .sub { color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .device-name { font-size: 12px; font-weight: 700; line-height: 1.35; }
     .num { font-variant-numeric: tabular-nums; }
     .ok { color: var(--green); font-weight: 700; }
     .bad { color: var(--danger); font-weight: 700; }
@@ -175,7 +176,7 @@
           <table>
             <thead>
               <tr>
-                <th>设备</th>
+                <th>设备名</th>
                 <th>平台</th>
                 <th>App</th>
                 <th>今日</th>
@@ -249,6 +250,15 @@
     }
     function platformLabel(value) {
       return ({ android: "安卓", ios: "iOS", web: "Web" })[value] || value || "未知";
+    }
+    function deviceName(device) {
+      const manufacturer = String(device.manufacturer || "").trim();
+      const model = String(device.model || "").trim();
+      if (!manufacturer && !model) return "未知设备";
+      if (!manufacturer) return model;
+      if (!model) return manufacturer;
+      if (model.toLowerCase().startsWith(manufacturer.toLowerCase())) return model;
+      return `${manufacturer} ${model}`;
     }
     function showToast(message, tone) {
       clearTimeout(toastTimer);
@@ -330,7 +340,7 @@
       }
       el.deviceRows.innerHTML = devices.map((device) => `
         <tr>
-          <td><code title="${escapeHtml(device.id)}">${escapeHtml(String(device.id || "").slice(0, 8))}…</code></td>
+          <td><div class="device-name">${escapeHtml(deviceName(device))}</div><div class="sub"><code title="${escapeHtml(device.id)}">${escapeHtml(String(device.id || "").slice(0, 8))}…</code>${device.osVersion ? ` · ${escapeHtml(platformLabel(device.platform))} ${escapeHtml(device.osVersion)}` : ""}</div></td>
           <td>${escapeHtml(platformLabel(device.platform))}</td>
           <td>${escapeHtml(device.appVersion || "—")}</td>
           <td><strong class="num">${number(device.daily && device.daily.success)}</strong> / ${number(device.dailyLimit)}<div class="sub">剩 ${number(device.dailyRemaining)}</div></td>
