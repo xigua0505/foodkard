@@ -1,7 +1,7 @@
 {
   "name": "foodkard",
   "private": true,
-  "version": "1.4.6",
+  "version": "1.4.7",
   "type": "module",
   "description": "好好吃饭 - AI 拍照识别的每日热量记录应用",
   "scripts": {

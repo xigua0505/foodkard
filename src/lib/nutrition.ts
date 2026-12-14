@@ -124,17 +124,38 @@ export function goalProgress(
   return clamp(((current - start) / total) * 100, 0, 100);
 }
 
-/** 根据当前体重和目标类型生成一个合理的默认目标体重。 */
-export function defaultTargetWeight(goal: GoalType, baseWeight: number): number {
+/** 按身高和 BMI 估算体重；身高不在合理范围时返回 0。 */
+function weightAtBmi(heightCm: number, bmi: number): number {
+  if (!Number.isFinite(heightCm) || heightCm < 120 || heightCm > 220) return 0;
+  const heightM = heightCm / 100;
+  return bmi * heightM * heightM;
+}
+
+/** 根据当前体重、身高和目标类型生成一个有挑战但健康的默认目标体重。 */
+export function defaultTargetWeight(goal: GoalType, baseWeight: number, heightCm = 0): number {
   const base = Number.isFinite(baseWeight) && baseWeight > 0 ? baseWeight : 60;
-  const raw =
-    goal === 'gain'
-      ? base + 3
-      : goal === 'lose'
-        ? base - 5
-        : goal === 'recomp'
-          ? base - 2
-          : base;
+  let raw = base;
+
+  if (goal === 'lose') {
+    // 减脂以 BMI 22（健康范围中段）作为长期目标；如果已经接近健康体重，
+    // 至少给出 5% 的减重空间，避免目标只有一两公斤、显得过于保守。
+    const healthy = weightAtBmi(heightCm, 22);
+    const atLeast = base - Math.max(2, base * 0.05);
+    raw = healthy > 0 ? Math.min(healthy, atLeast) : base * 0.88;
+    // 不把目标设到健康 BMI 下限以下。
+    const healthyFloor = weightAtBmi(heightCm, 18.5);
+    if (healthyFloor > 0) raw = Math.max(raw, healthyFloor);
+    raw = Math.min(raw, base - 0.5);
+  } else if (goal === 'recomp') {
+    // 减脂+增肌的体重只是参考，给 5% 的体脂改善方向。
+    raw = base - Math.max(2, base * 0.05);
+  } else if (goal === 'gain') {
+    // 增肌至少 +3kg，体重较大时按 5% 给出更有挑战的目标。
+    raw = base + Math.max(3, base * 0.05);
+    const healthyFloor = weightAtBmi(heightCm, 18.5);
+    if (healthyFloor > raw) raw = healthyFloor;
+  }
+
   return Math.min(300, Math.max(25, round1(raw)));
 }
 

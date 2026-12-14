@@ -42,7 +42,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
     targetWeight: String(
       mode === 'edit'
         ? initial.targetWeightKg
-        : defaultTargetWeight(initial.goal, initial.startWeightKg),
+        : defaultTargetWeight(initial.goal, initial.startWeightKg, initial.heightCm),
     ),
     activity: initial.activity,
     goal: initial.goal,
@@ -63,7 +63,9 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       age: Number(form.age) || 28,
       heightCm: Number(form.heightCm) || 165,
       startWeightKg: planWeight,
-      targetWeightKg: Number(form.targetWeight) || defaultTargetWeight(form.goal, planWeight),
+      targetWeightKg:
+        Number(form.targetWeight) ||
+        defaultTargetWeight(form.goal, planWeight, Number(form.heightCm)),
       activity: form.activity,
       goal: form.goal,
       weeklyPaceKg:
@@ -85,7 +87,23 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
       const next = { ...previous, weight: value };
       if (!targetCustomized) {
         const base = Number(value) || DEFAULT_PROFILE.startWeightKg;
-        next.targetWeight = String(defaultTargetWeight(previous.goal, base));
+        next.targetWeight = String(
+          defaultTargetWeight(previous.goal, base, Number(previous.heightCm)),
+        );
+      }
+      return next;
+    });
+    setError('');
+  }
+
+  function updateHeight(value: string) {
+    setForm((previous) => {
+      const next = { ...previous, heightCm: value };
+      if (!targetCustomized) {
+        const base = Number(previous.weight) || DEFAULT_PROFILE.startWeightKg;
+        next.targetWeight = String(
+          defaultTargetWeight(previous.goal, base, Number(value)),
+        );
       }
       return next;
     });
@@ -99,7 +117,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
 
   function changeGoal(goal: GoalType) {
     const base = Number(form.weight) || 60;
-    const target = defaultTargetWeight(goal, base);
+    const target = defaultTargetWeight(goal, base, Number(form.heightCm));
     setTargetCustomized(false);
     setForm((previous) => ({
       ...previous,
@@ -160,7 +178,8 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
   function skip() {
     const startWeight = Number(form.weight) || DEFAULT_PROFILE.startWeightKg;
     const targetWeight =
-      Number(form.targetWeight) || defaultTargetWeight(form.goal, startWeight);
+      Number(form.targetWeight) ||
+      defaultTargetWeight(form.goal, startWeight, Number(form.heightCm));
     const profile: Profile = {
       ...DEFAULT_PROFILE,
       startWeightKg: startWeight,
@@ -274,7 +293,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                         type="number"
                         inputMode="numeric"
                         value={form.heightCm}
-                        onChange={(event) => update('heightCm', event.target.value)}
+                        onChange={(event) => updateHeight(event.target.value)}
                         min={120}
                         max={220}
                       />
@@ -502,7 +521,7 @@ export function Onboarding({ mode, onComplete, onCancel }: OnboardingProps) {
                   <Dumbbell size={16} />
                   <p>
                     热量基于 Mifflin-St Jeor 公式估算，并对减脂/增肌幅度做了温和上限，未考虑疾病、孕期等特殊情况。
-                    App 会随体重变化自动更新方案。
+                    目标体重默认按身高和健康 BMI 估算，可随时手动调整。App 会随体重变化自动更新方案。
                     {form.goal === 'recomp' && ' 减脂+增肌建议配合力量训练，体重变化不是唯一指标。'}
                   </p>
                 </div>
