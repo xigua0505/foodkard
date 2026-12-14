@@ -178,7 +178,7 @@
         <div class="logo">食</div>
         <div>
           <h1>食刻 <span>服务端管理</span></h1>
-          <p>按用户汇总饮食照片、同步码与 AI 用量</p>
+          <p>按用户汇总饮食记录、同步码与 AI 用量</p>
         </div>
       </div>
       <div class="top-actions hidden" id="topActions">
@@ -208,7 +208,7 @@
         <article class="stat"><span>今日平均耗时</span><strong id="statLatency">—</strong><small>服务端调用视觉模型</small></article>
       </section>
 
-      <section class="grid">
+      <section class="grid" style="grid-template-columns:1fr">
         <article class="card">
           <div class="card-head">
             <div><h2>模型配置</h2><p>Key 只保存在服务端，不会下发到 App。</p></div>
@@ -225,21 +225,11 @@
           </form>
           <p class="hint">配置写入 data/llm-config.json，优先级高于环境变量，保存后立即生效。</p>
         </article>
-
-        <article class="card">
-          <h2>服务端范围</h2>
-          <ul class="info-list">
-            <li><span class="dot"></span><span><b>用户数据</b>个人资料、饮食、体重和方案同步保存在 users.json。</span></li>
-            <li><span class="dot"></span><span><b>多设备</b>同一个同步码下的设备共享数据，识别照片统一归到用户下。</span></li>
-            <li><span class="dot"></span><span><b>管理员可见</b>管理页按用户查看全部饮食记录和识别照片。</span></li>
-            <li><span class="dot"></span><span><b>独立 App</b>服务端不提供 Web 前端，手机 App 是唯一用户界面。</span></li>
-          </ul>
-        </article>
       </section>
 
       <section class="card" style="margin-bottom:14px">
         <div class="card-head">
-          <div><h2>用户与同步数据</h2><p id="userSummary">按最近活跃排序 · 每个用户汇总全部饮食和照片</p></div>
+          <div><h2>用户与同步数据</h2><p id="userSummary">按最近活跃排序 · 每个用户汇总全部饮食记录</p></div>
           <div class="form-actions" style="margin-top:0">
             <button type="button" class="ghost" id="toggleAllUsersBtn">展开全部</button>
             <button type="button" class="ghost" id="refreshUsersBtn">刷新</button>
@@ -497,7 +487,6 @@
             <div class="user-sync"><span>同步码</span><code>${escapeHtml(formatSyncCode(user.syncCode))}</code></div>
             <div class="user-metrics">
               <div class="user-metric"><span>饮食</span><strong>${number(user.entries)}</strong></div>
-              <div class="user-metric"><span>照片</span><strong>${number(user.photos)}</strong></div>
               <div class="user-metric"><span>体重</span><strong>${number(user.weights)}</strong></div>
             </div>
             <div class="user-last">最后活跃<br>${formatTime(user.lastSeenAt)}<div class="sub">${escapeHtml(platformLabel(user.platform))} · App ${escapeHtml(user.appVersion || "—")}</div></div>
@@ -550,7 +539,7 @@
       state.loading.add(userId);
       const card = userCardElement(userId);
       const body = card ? card.querySelector("[data-user-body]") : null;
-      if (body) body.innerHTML = '<div class="empty">正在加载饮食和照片…</div>';
+      if (body) body.innerHTML = '<div class="empty">正在加载饮食记录…</div>';
       try {
         const payload = await api(`/users/${encodeURIComponent(userId)}`);
         state.details.set(userId, payload);
@@ -567,7 +556,6 @@
       const card = userCardElement(userId);
       const body = card ? card.querySelector("[data-user-body]") : null;
       if (!body) return;
-      releaseUsageImages(body);
       const data = payload.data;
       if (!data) {
         body.innerHTML = '<div class="empty">这个用户还没有同步数据。</div>';
@@ -576,10 +564,8 @@
       const profile = data.profile || {};
       const entries = Array.isArray(data.entries) ? [...data.entries] : [];
       const weights = Array.isArray(data.weights) ? [...data.weights] : [];
-      const photos = Array.isArray(payload.photos) ? [...payload.photos] : [];
       entries.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
       weights.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
-      photos.sort((a, b) => String(b.at).localeCompare(String(a.at)));
       const profileCells = [
         ["昵称", profile.name || "—"],
         ["性别 / 年龄", `${sexLabel(profile.sex)} / ${number(profile.age)} 岁`],
@@ -590,15 +576,6 @@
         ["每周节奏", `${number(profile.weeklyPaceKg)} kg`],
         ["完成引导", data.onboarded ? "是" : "否"],
       ];
-      const photoHtml = !payload.imagesEnabled
-        ? '<div class="empty">服务端未开启照片留存（USAGE_KEEP_IMAGES），暂时无法查看识别照片。</div>'
-        : photos.length
-          ? `<div class="photo-grid">${photos.map((photo) => `
-              <div class="photo-item">
-                <button type="button" class="usage-thumb loading${photo.success ? "" : " failed"}" data-device="${escapeHtml(photo.deviceId)}" data-image="${escapeHtml(photo.id)}" data-at="${escapeHtml(photo.at)}" data-success="${photo.success ? "1" : "0"}" title="${escapeHtml(formatTime(photo.at))} · ${photo.success ? "识别成功" : "识别失败"}" aria-label="查看识别照片"></button>
-                <span>${formatTime(photo.at)}</span>
-              </div>`).join("")}</div>`
-          : '<div class="empty">还没有识别照片。</div>';
       body.innerHTML = `
         <div class="profile-grid">${profileCells.map(([label, value]) => `<div class="profile-cell"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>
         <div class="data-section">
@@ -618,11 +595,6 @@
           </table></div>
         </div>
         <div class="data-section">
-          <h3>全部照片 · ${photos.length} 张</h3>
-          ${photoHtml}
-          ${payload.imagesEnabled ? `<p class="hint">识别缩略图保留 ${number(payload.imageRetentionDays)} 天，按该用户的所有设备汇总。</p>` : ""}
-        </div>
-        <div class="data-section">
           <h3>体重记录 · ${weights.length} 条</h3>
           <div class="table-wrap"><table>
             <thead><tr><th>日期</th><th>体重</th><th>记录时间</th></tr></thead>
@@ -635,21 +607,18 @@
           </table></div>
         </div>
       `;
-      hydrateUsageImages(body);
     }
     function renderUsers(payload) {
-      clearUsageImageUrls();
       const users = Array.isArray(payload.users) ? payload.users : [];
       state.users = users;
       const liveIds = new Set(users.map((user) => user.userId));
       for (const id of [...state.expanded]) if (!liveIds.has(id)) state.expanded.delete(id);
       for (const id of [...state.details.keys()]) if (!liveIds.has(id)) state.details.delete(id);
       const totalEntries = users.reduce((sum, user) => sum + (Number(user.entries) || 0), 0);
-      const totalPhotos = users.reduce((sum, user) => sum + (Number(user.photos) || 0), 0);
       el.statUsers.textContent = number(users.length);
-      el.statUsersSub.textContent = `同步码用户 · 饮食 ${number(totalEntries)} 条 · 照片 ${number(totalPhotos)} 张`;
+      el.statUsersSub.textContent = `同步码用户 · 饮食 ${number(totalEntries)} 条`;
       el.userSummary.textContent = users.length
-        ? `${users.length} 个用户 · 点击「展开记录」查看全部饮食和照片${payload.imagesEnabled ? `（照片保留 ${number(payload.imageRetentionDays)} 天）` : " · 服务端未开启照片留存"}`
+        ? `${users.length} 个用户 · 点击「展开记录」查看全部饮食记录`
         : "还没有用户同步数据";
       if (!users.length) {
         el.userCards.innerHTML = '<div class="empty">还没有用户。手机 App 首次同步后会出现在这里。</div>';
